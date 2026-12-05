@@ -251,6 +251,36 @@ h1, h2, h3 { text-wrap: balance; }
 .welcome .stack .av { border-color: var(--accent); }
 .welcome > * { position: relative; }
 
+/* Social graph, governance, poll, settings */
+.namebtn { font-weight: 700; text-align: left; }
+.avbtn { border-radius: 50%; flex: none; display: block; }
+.report { margin-left: auto; font-size: 12px; font-weight: 600; color: var(--muted); padding: 6px 4px; }
+.opt { position: relative; overflow: hidden; border-radius: 14px; background: var(--surface-2); padding: 11px 12px; display: flex; justify-content: space-between; align-items: center; gap: 10px; font-weight: 600; font-size: 14px; text-align: left; width: 100%; }
+.opt .bar { position: absolute; inset: 0 auto 0 0; background: var(--accent-soft); }
+.opt > span:not(.bar) { position: relative; }
+.opt.mine { box-shadow: inset 0 0 0 2px var(--accent); }
+.opt .pct { font-family: var(--display); font-style: italic; font-weight: 800; font-size: 17px; font-variant-numeric: tabular-nums; }
+.rules { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
+.rules li { display: flex; gap: 12px; align-items: flex-start; background: var(--surface); border-radius: 16px; padding: 12px 14px; }
+.rules .num { font-family: var(--display); font-style: italic; font-weight: 800; font-size: 24px; color: var(--accent); line-height: 1; min-width: 16px; }
+.rules b { display: block; }
+.rules span { font-size: 13.5px; color: var(--muted); }
+.check { display: flex; gap: 10px; align-items: center; font-weight: 600; font-size: 14px; cursor: pointer; }
+.check input { width: 20px; height: 20px; accent-color: var(--accent); margin: 0; flex: none; }
+.plist { display: flex; flex-direction: column; gap: 10px; }
+.prow { display: flex; align-items: center; gap: 10px; width: 100%; text-align: left; }
+.prow .grow { flex: 1; min-width: 0; }
+.prow .grow span { display: block; font-size: 12.5px; color: var(--muted); }
+.gtitle { display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; }
+.legend { font-size: 11px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--accent); }
+.setrow { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.setrow label { font-weight: 600; font-size: 14px; }
+.setrow small { display: block; font-weight: 500; color: var(--muted); font-size: 12.5px; }
+.stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.hero-badge { align-self: flex-start; position: relative; background: rgba(255,255,255,.22); color: #fff; }
+.backlink { display: inline-flex; align-items: center; gap: 4px; font-weight: 700; font-size: 14px; align-self: flex-start; }
+.backlink svg { width: 18px; height: 18px; }
+
 .toast { position: absolute; left: 18px; right: 18px; bottom: 100px; background: var(--fg); color: var(--bg); padding: 12px 14px; border-radius: 14px; font-weight: 600; font-size: 14px; z-index: 5; }
 @media (prefers-reduced-motion: no-preference) { .toast { animation: up .25s ease-out; } @keyframes up { from { transform: translateY(8px); opacity: .6; } } .mood button:active { transform: scale(.94); } }
 </style>
@@ -291,9 +321,26 @@ const MILESTONES = [
   { w: 12, t: 'Erster Lauf' }, { w: 20, t: 'Sprünge und Richtungswechsel' }, { w: 30, t: 'Erstes Mannschaftstraining' }, { w: 38, t: 'Erstes Spiel' }
 ];
 
+const M = {
+  LB: { name: 'Luca B.', av: 'LB', c: 'c1', role: 'Mentor', sport: 'Fussball', injury: 'Kreuzband', status: 'seit 6 Monaten zurück im Spiel', bio: 'Kreuzbandriss 2024. Ich weiss, wie zäh die Wochen 8 bis 10 sind. Fragt mich alles.', stats: [['34', 'Antworten'], ['41', 'Follower'], ['18', 'Monate dabei']] },
+  AS: { name: 'Anna S.', av: 'AS', c: 'c4', role: 'Mentorin', sport: 'Unihockey', injury: 'Kreuzband und Meniskus', status: 'seit 3 Monaten zurück im Tor', bio: 'In Woche 9 wollte ich aufhören. Heute begleite ich andere durch genau diese Phase.', stats: [['22', 'Antworten'], ['29', 'Follower'], ['14', 'Monate dabei']] },
+  MK: { name: 'Mia K.', av: 'MK', c: 'c5', role: 'Mentorin', sport: 'Basketball', injury: 'Meniskus', status: 'seit 2 Monaten zurück im Team', bio: 'Meniskus-Naht 2025. Ich teile, was ich im Training jetzt anders mache.', stats: [['11', 'Antworten'], ['17', 'Follower'], ['9', 'Monate dabei']] },
+  LM: { name: 'Lea M.', av: 'LM', c: 'c3', sport: 'Fussball', injury: 'Kreuzband', week: 7, bio: 'Linksverteidigerin. Will bis zum Frühling zurück aufs Feld.', stats: [['7', 'Wochen dran'], ['6', 'Check-ins'], ['3', 'Buddies']] },
+  JR: { name: 'Jonas R.', av: 'JR', c: 'c2', sport: 'Handball', injury: 'Kreuzband', week: 9, bio: 'Kreisläufer. Feiere jeden Grad Beugung.', stats: [['9', 'Wochen dran'], ['9', 'Check-ins'], ['4', 'Buddies']] }
+};
+const POLL = { q: 'Worüber soll Luca im nächsten Live-Talk sprechen?', opts: [['Angst vor dem ersten Lauf', 18], ['Reha neben Job oder Studium', 14], ['Der erste Match-Tag', 11]] };
+const RULES = [
+  ['Erfahrungen teilen, keine Diagnosen', 'Bei Schmerzen oder Unsicherheit: Ärztin oder Physio fragen.'],
+  ['Respekt, gerade bei Rückschlägen', 'Jedes Comeback hat ein eigenes Tempo.'],
+  ['Was hier geteilt wird, bleibt hier', 'Keine Screenshots von Beiträgen anderer.'],
+  ['Melden statt streiten', 'Mentor*innen moderieren und schauen sich Meldungen an.']
+];
+
 const S = {
   screen: 'onboard', step: 0, injury: 'Kreuzband (ACL)', sport: 'Handball', week: 8,
   tab: 'heute', mood: null, checkedIn: false, streak: 7, filter: 'Meine Phase', saved: new Set(['v2']), toast: '', publicDetails: true,
+  buddies: new Set(['LM']), following: new Set(['LB']), member: null, rulesOk: false, poll: null,
+  notif: { checkin: true, replies: true, crew: false, pause: false },
   posts: [
     { id: 'p1', who: 'Lea M.', av: 'LM', c: 'c3', week: 7, time: 'vor 25 Min.', text: 'Ist es normal, dass das Knie nach dem Velo-Ergometer am Abend wieder anschwillt? Mein nächster Physio-Termin ist erst in 10 Tagen.',
       r: { stark: 6, kenn: 11, danke: 2 }, mine: 'kenn',
@@ -317,6 +364,10 @@ const VIDEOS = [
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const app = document.getElementById('app');
 const av = (t, c, cls = '') => `<div class="av ${c} ${cls}">${t}</div>`;
+const pav = (id, cls = '') => M[id] ? `<button class="avbtn" data-a="member" data-v="${id}" aria-label="Profil von ${M[id].name}">${av(M[id].av, M[id].c, cls)}</button>` : av(id, 'c1', cls);
+const pname = (id, label) => M[id] ? `<button class="namebtn" data-a="member" data-v="${id}">${esc(label)}</button>` : `<span class="who">${esc(label)}</span>`;
+const desc = id => { const m = M[id]; return m.role ? `${m.role} · ${m.status}` : `${m.sport} · Woche ${m.week}`; };
+const prow = id => `<button class="prow" data-a="member" data-v="${id}">${av(M[id].av, M[id].c, 'sm')}<span class="grow"><b>${M[id].name}</b><span>${desc(id)}</span></span><span class="muted" aria-hidden="true">›</span></button>`;
 
 function topBar() {
   const p = phaseOf(S.week);
@@ -329,8 +380,8 @@ function topBar() {
 /* Onboarding */
 function onboarding() {
   const st = S.step;
-  const dots = `<div class="dots">${[1,2,3].map(i => `<i class="${st >= i ? 'on' : ''}"></i>`).join('')}</div>`;
-  const back = `<div class="top"><button class="icon-btn" aria-label="Zurück" data-a="back">${I.back}</button><span class="eyebrow">Schritt ${st} von 3</span><span style="width:38px"></span></div>`;
+  const dots = `<div class="dots">${[1,2,3,4].map(i => `<i class="${st >= i ? 'on' : ''}"></i>`).join('')}</div>`;
+  const back = `<div class="top"><button class="icon-btn" aria-label="Zurück" data-a="back">${I.back}</button><span class="eyebrow">Schritt ${st} von 4</span><span style="width:38px"></span></div>`;
   let body = '';
   if (st === 0) {
     body = `<div class="welcome"><div class="stack">${av('LB','c1')}${av('AS','c4')}${av('LM','c3')}${av('JR','c2')}</div>
@@ -355,16 +406,22 @@ function onboarding() {
       <label for="wk" class="small muted">Woche einstellen</label>
       <input class="range" id="wk" type="range" min="0" max="40" value="${S.week}"></div>
       <p class="small muted">Du entscheidest später, was andere sehen.</p>
-      <div class="foot"><button class="btn" data-a="next">Meine Crew finden</button></div>`;
+      <div class="foot"><button class="btn" data-a="next">Weiter</button></div>`;
+  } else if (st === 3) {
+    body = `${dots}<h1 class="disp">Unsere <em>Spielregeln</em></h1>
+      <p class="muted">Damit sich alle trauen, offen über ihre Reha zu reden.</p>
+      <ol class="rules">${RULES.map((r, i) => `<li><span class="num">${i + 1}</span><div><b>${r[0]}</b><span>${r[1]}</span></div></li>`).join('')}</ol>
+      <label class="check" for="rules"><input type="checkbox" id="rules" data-a="rules" ${S.rulesOk ? 'checked' : ''}>Ich halte mich an die Spielregeln.</label>
+      <div class="foot"><button class="btn" data-a="next" id="rulesNext" ${S.rulesOk ? '' : 'disabled'}>Meine Crew finden</button></div>`;
   } else {
     const p = phaseOf(S.week);
     body = `${dots}<h1 class="disp">Das ist <em>deine Crew.</em></h1>
       <div class="hero" style="gap:10px"><span class="eyebrow">Deine Gruppe</span><div class="disp" style="font-size:38px">Phase ${p.id} · ${p.name}</div>
         <div class="row"><div class="stack">${av('LM','c3')}${av('JR','c2')}${av('MK','c5')}${av('AS','c4')}</div><span style="font-weight:600;font-size:14px">128 Mitglieder · 14 online</span></div></div>
       <div class="card"><span class="eyebrow">Reha-Buddies in deiner Woche</span>
-        ${[['LM','c3','Lea M.','Fussball · Woche 7'],['JR','c2','Jonas R.','Handball · Woche 9']].map(b => `
-        <div class="row between"><div class="row">${av(b[0], b[1], 'online')}<div><b>${b[2]}</b><div class="small muted">${b[3]}</div></div></div>
-        <button class="chip" style="background:var(--accent-soft);color:var(--accent)" data-a="buddy" aria-pressed="false">Verbinden</button></div>`).join('')}</div>
+        ${['LM', 'JR'].map(id => { const on = S.buddies.has(id); return `
+        <div class="row between"><div class="row">${av(M[id].av, M[id].c, 'online')}<div><b>${M[id].name}</b><div class="small muted">${desc(id)}</div></div></div>
+        <button class="chip" style="${on ? '' : 'background:var(--accent-soft);color:var(--accent)'}" data-a="buddy" data-v="${id}" aria-pressed="${on}">${on ? 'Verbunden' : 'Verbinden'}</button></div>`; }).join('')}</div>
       <div class="foot"><button class="btn" data-a="finish">Los geht's</button></div>`;
   }
   app.innerHTML = `${st ? back : topBar()}<div class="ob">${body}</div>`;
@@ -425,27 +482,36 @@ function gruppe() {
   const R = [['stark', 'Stark', I.flame], ['kenn', 'Kenn ich', I.chat], ['danke', 'Danke', I.heart]];
   const posts = S.posts.map(x => `
   <article class="card post">
-    <div class="row">${av(x.av, x.c)}<div style="min-width:0;flex:1">
-      <div class="row" style="gap:6px;flex-wrap:wrap"><span class="who">${esc(x.who)}</span>${x.mentor ? '<span class="badge b-mentor">Mentor</span>' : ''}${x.week != null ? `<span class="badge b-week">Woche ${x.week}</span>` : ''}</div>
+    <div class="row">${pav(x.av)}<div style="min-width:0;flex:1">
+      <div class="row" style="gap:6px;flex-wrap:wrap">${pname(x.av, x.who)}${x.mentor ? '<span class="badge b-mentor">Mentor</span>' : ''}${x.week != null ? `<span class="badge b-week">Woche ${x.week}</span>` : ''}</div>
       <div class="meta">${x.time}</div></div></div>
     ${x.milestone ? `<div class="mile"><span class="v">${x.milestone.v}</span><p>${esc(x.milestone.t)}</p></div>` : ''}
     ${x.text ? `<p>${esc(x.text)}</p>` : ''}
-    ${x.reply ? `<div class="reply">${av(x.reply.av, x.reply.c, 'sm')}<div><div class="rn"><b>${x.reply.who}</b><span class="badge b-mentor">Mentor · zurück im Sport</span></div><p>${esc(x.reply.text)}</p></div></div>` : ''}
-    <div class="reacts">${R.map(r => `<button class="re" aria-pressed="${x.mine === r[0]}" data-a="react" data-v="${x.id}" data-r="${r[0]}">${r[2]}${r[1]} ${x.r[r[0]]}</button>`).join('')}</div>
+    ${x.reply ? `<div class="reply">${pav(x.reply.av, 'sm')}<div><div class="rn">${pname(x.reply.av, x.reply.who)}<span class="badge b-mentor">Mentor · zurück im Sport</span></div><p>${esc(x.reply.text)}</p></div></div>` : ''}
+    <div class="reacts">${R.map(r => `<button class="re" aria-pressed="${x.mine === r[0]}" data-a="react" data-v="${x.id}" data-r="${r[0]}">${r[2]}${r[1]} ${x.r[r[0]]}</button>`).join('')}${M[x.av] ? '<button class="report" data-a="toast" data-msg="Danke. Ein*e Mentor*in schaut sich den Beitrag an.">Melden</button>' : ''}</div>
   </article>`).join('');
-  const people = [['LB','c1','Luca','Mentor',0],['AS','c4','Anna','Mentorin',0],['LM','c3','Lea','',0],['JR','c2','Jonas','',0],['MK','c5','Mia','',1]];
+  const people = [['LB','c1','Luca','Mentor',0],['AS','c4','Anna','Mentorin',0],['LM','c3','Lea','',0],['JR','c2','Jonas','',0],['MK','c5','Mia','Mentorin',1]];
+  const total = POLL.opts.reduce((s, o) => s + o[1], 0) + (S.poll != null ? 1 : 0);
+  const poll = `<div class="card"><div class="row between"><span class="eyebrow">Die Crew entscheidet</span><span class="small muted">${total} Stimmen · noch 2 Tage</span></div>
+    <p class="disp" style="font-size:24px">${POLL.q}</p>
+    ${POLL.opts.map((o, i) => {
+      if (S.poll == null) return `<button class="opt" data-a="vote" data-v="${i}"><span>${o[0]}</span></button>`;
+      const n = o[1] + (S.poll === i ? 1 : 0), pct = Math.round(n / total * 100);
+      return `<div class="opt ${S.poll === i ? 'mine' : ''}"><span class="bar" style="width:${pct}%"></span><span>${o[0]}</span><span class="pct">${pct}%</span></div>`;
+    }).join('')}
+  </div>`;
   return `
   <div class="g-head"><span class="eyebrow">Deine Crew · Phase ${p.id}</span>
     <h1 class="disp">Kreuzband ${p.name}</h1>
     <div class="meta"><span>128 Mitglieder</span><span>·</span><span class="live">14 online</span><span>·</span><span>3 Mentor*innen</span></div></div>
   <div class="stories" aria-label="Stories">
     <button class="st" data-a="compose"><span class="add">${I.plus}</span>Deine Story</button>
-    ${people.map(s => `<button class="st" data-a="toast" data-msg="Story von ${s[2]} (Prototyp)"><span class="rg ${s[4] ? 'seen' : ''}">${av(s[0], s[1])}</span>${s[2]}${s[3] ? `<span class="tag">${s[3]}</span>` : ''}</button>`).join('')}
+    ${people.map(s => `<button class="st" data-a="member" data-v="${s[0]}"><span class="rg ${s[4] ? 'seen' : ''}">${av(s[0], s[1])}</span>${s[2]}${s[3] ? `<span class="tag">${s[3]}</span>` : ''}</button>`).join('')}
   </div>
   <div class="chips">${['Alle', 'Fragen', 'Meilensteine', 'Mentor*innen'].map((c, i) => `<button class="chip" aria-pressed="${i === 0}">${c}</button>`).join('')}</div>
   <form class="compose" id="compose">${av('SK','c1','sm')}<label for="msg" style="position:absolute;left:-9999px">Beitrag schreiben</label>
     <textarea id="msg" placeholder="Frage oder Fortschritt teilen…"></textarea><button class="send" type="submit" aria-label="Posten">${I.send}</button></form>
-  ${posts}`;
+  ${posts.replace('</article>', '</article>' + poll)}`;
 }
 
 /* Stories */
@@ -495,8 +561,17 @@ function profil() {
       <div class="bdg locked"><span class="n">W12</span>Erster Lauf</div>
       <div class="bdg locked"><span class="n">W30</span>Training</div>
       <div class="bdg locked"><span class="n">W38</span>Mentor-Badge</div></div></div>
-  <div class="card"><span class="eyebrow">Deine Crew</span>
-    <div class="row"><div class="stack">${av('LM','c3')}${av('JR','c2')}${av('LB','c1')}</div><span class="small muted">2 Buddies · 1 Mentor</span></div></div>
+  <div class="card"><span class="eyebrow">Deine Verbindungen</span>
+    <div class="gtitle"><b>Reha-Buddies</b><span class="legend">gegenseitig</span></div>
+    <div class="plist">${[...S.buddies].map(prow).join('') || '<p class="small muted">Noch keine Buddies. Verbinde dich in deiner Crew.</p>'}</div>
+    <div class="gtitle"><b>Du folgst</b><span class="legend">einseitig</span></div>
+    <div class="plist">${[...S.following].map(prow).join('') || '<p class="small muted">Du folgst noch niemandem.</p>'}</div>
+    ${(() => { const sug = Object.keys(M).filter(id => !S.buddies.has(id) && !S.following.has(id)).slice(0, 2); return sug.length ? `<div class="gtitle"><b>Vorschläge</b><span class="legend">deine Phase</span></div><div class="plist">${sug.map(prow).join('')}</div>` : ''; })()}
+  </div>
+  <div class="card"><span class="eyebrow">Benachrichtigungen</span>
+    ${[['checkin', 'Wöchentlicher Check-in', 'Sonntag, 18 Uhr'], ['replies', 'Antworten auf meine Fragen', 'Sofort'], ['crew', 'Neue Beiträge in meiner Crew', 'Zusammenfassung am Sonntag'], ['pause', 'Eine Woche Pause', 'Alle Erinnerungen ausschalten']].map(n => `
+    <div class="setrow"><label for="n-${n[0]}">${n[1]}<small>${n[2]}</small></label><input type="checkbox" class="toggle" id="n-${n[0]}" data-a="notif" data-v="${n[0]}" ${S.notif[n[0]] ? 'checked' : ''}></div>`).join('')}
+    <p class="small muted">Comeback erinnert dich höchstens einmal pro Woche. Es gibt keinen endlosen Feed, und eine verpasste Woche beendet deinen Streak nicht.</p></div>
   <div class="card"><span class="eyebrow">Privatsphäre</span>
     <div class="row between"><label for="pub" style="font-weight:600">Verletzung und Reha-Woche zeigen</label>
     <input type="checkbox" class="toggle" id="pub" ${S.publicDetails ? 'checked' : ''} data-a="pub"></div>
@@ -504,10 +579,30 @@ function profil() {
   <button class="btn dark" data-a="restart">Onboarding neu starten</button>`;
 }
 
+/* Profil eines anderen Mitglieds */
+function memberView(id) {
+  const m = M[id], first = m.name.split(' ')[0];
+  const isB = S.buddies.has(id), isF = S.following.has(id);
+  const tag = m.role ? `${m.role} · ${m.status}` : `Phase ${phaseOf(m.week).id} · ${phaseOf(m.week).name}`;
+  const action = m.role
+    ? `<button class="btn ${isF ? 'dark' : ''}" data-a="follow" data-v="${id}">${isF ? `Du folgst ${first}` : `${first} folgen`}</button>
+       <p class="small muted">Folgen ist einseitig: Du siehst ${first}s Stories und Antworten, ${first} muss nicht zurückfolgen.</p>`
+    : `<button class="btn ${isB ? 'dark' : ''}" data-a="buddy" data-v="${id}">${isB ? 'Ihr seid Reha-Buddies' : 'Als Reha-Buddy verbinden'}</button>
+       <p class="small muted">Buddies sind gegenseitig: Ihr seht eure Check-ins und könnt euch direkt schreiben.</p>
+       ${isB ? `<button class="btn" style="background:var(--surface-2);color:var(--fg)" data-a="toast" data-msg="Direktchat mit ${m.name} (Prototyp)">Nachricht schreiben</button>` : ''}`;
+  return `
+  <button class="backlink" data-a="unmember">${I.back}Zurück</button>
+  <div class="hero" style="gap:14px"><div class="row" style="gap:14px;position:relative">${av(m.av, m.c, 'lg')}
+    <div><div class="disp" style="font-size:34px">${m.name}</div><div class="sub">${m.sport} · ${m.injury}${m.week ? ` · Woche ${m.week}` : ''}</div></div></div>
+    <span class="badge hero-badge">${tag}</span></div>
+  <div class="card"><p>${esc(m.bio)}</p><div class="stats">${m.stats.map(s => `<div class="bdg"><span class="n">${s[0]}</span>${s[1]}</div>`).join('')}</div></div>
+  <div class="card">${action}</div>`;
+}
+
 function main() {
   const views = { heute, gruppe, videos, profil };
   const tab = (v, l, ic) => `<button class="tab" data-a="tab" data-v="${v}" aria-current="${S.tab === v}">${ic}${l}</button>`;
-  app.innerHTML = `${topBar()}<main class="scroll" id="scroll">${views[S.tab]()}</main>
+  app.innerHTML = `${topBar()}<main class="scroll" id="scroll">${S.member ? memberView(S.member) : views[S.tab]()}</main>
     ${S.toast ? `<div class="toast" role="status">${esc(S.toast)}</div>` : ''}
     <nav class="nav" aria-label="Hauptnavigation">${tab('heute', 'Heute', I.home)}${tab('gruppe', 'Crew', I.crew)}
       <button class="fab" data-a="compose" aria-label="Beitrag erstellen">${I.plus}</button>
@@ -537,10 +632,16 @@ app.addEventListener('click', e => {
   else if (a === 'back') { S.step = Math.max(0, S.step - 1); render(); }
   else if (a === 'injury') { S.injury = v; render(); }
   else if (a === 'sport') { S.sport = v; render(); }
-  else if (a === 'buddy') { const on = b.getAttribute('aria-pressed') !== 'true'; b.setAttribute('aria-pressed', on); b.textContent = on ? 'Verbunden' : 'Verbinden'; }
+  else if (a === 'buddy') { S.buddies.has(v) ? S.buddies.delete(v) : S.buddies.add(v); render(true); }
+  else if (a === 'follow') { const on = !S.following.has(v); on ? S.following.add(v) : S.following.delete(v); on ? flash(`Du folgst jetzt ${M[v].name}`) : render(true); }
+  else if (a === 'member') { S.member = v; render(); }
+  else if (a === 'unmember') { S.member = null; render(); }
+  else if (a === 'rules') { S.rulesOk = b.checked; const n = document.getElementById('rulesNext'); if (n) n.disabled = !b.checked; }
+  else if (a === 'vote') { S.poll = +v; render(true); }
+  else if (a === 'notif') { S.notif[v] = b.checked; }
   else if (a === 'finish') { S.screen = 'app'; S.tab = 'gruppe'; render(); }
-  else if (a === 'tab') { S.tab = v; render(); }
-  else if (a === 'compose') { S.tab = 'gruppe'; render(); const m = document.getElementById('msg'); if (m) m.focus(); }
+  else if (a === 'tab') { S.tab = v; S.member = null; render(); }
+  else if (a === 'compose') { S.tab = 'gruppe'; S.member = null; render(); const m = document.getElementById('msg'); if (m) m.focus(); }
   else if (a === 'mood') { S.mood = +v; render(true); }
   else if (a === 'checkin') {
     S.checkedIn = true; S.streak++;
@@ -557,7 +658,7 @@ app.addEventListener('click', e => {
   else if (a === 'vf') { S.filter = v; render(true); }
   else if (a === 'pub') { S.publicDetails = b.checked; }
   else if (a === 'toast') { flash(b.dataset.msg); }
-  else if (a === 'restart') { S.screen = 'onboard'; S.step = 0; S.tab = 'heute'; render(); }
+  else if (a === 'restart') { S.screen = 'onboard'; S.step = 0; S.tab = 'heute'; S.member = null; S.rulesOk = false; render(); }
 });
 
 render();
