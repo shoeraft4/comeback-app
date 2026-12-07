@@ -689,9 +689,9 @@ function crew() {
 
 /* Stories */
 function stories() {
-  const filters = ['Alle', 'Kopf', 'Körper', 'Gespeichert'];
+  const filters = ['Alle', 'Mindset', 'Reha/Training', 'Gespeichert'];
   const feat = VIDEOS.find(v => v.story);
-  const list = VIDEOS.filter(v => !v.story).filter(v => S.filter === 'Kopf' ? v.cat === 'kopf' : S.filter === 'Körper' ? v.cat === 'koerper' : S.filter === 'Gespeichert' ? S.saved.has(v.id) : true);
+  const list = VIDEOS.filter(v => !v.story).filter(v => S.filter === 'Mindset' ? v.cat === 'kopf' : S.filter === 'Reha/Training' ? v.cat === 'koerper' : S.filter === 'Gespeichert' ? S.saved.has(v.id) : true);
   const reel = v => `<button class="reel" data-a="toast" data-msg="Video wird abgespielt (Prototyp)" aria-label="${esc(v.title)} abspielen">
       <span class="bgw ${v.g}"></span>
       <div class="row between"><span class="wm disp">${v.wm}</span><span class="dur">${v.dur}</span></div>
