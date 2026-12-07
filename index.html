@@ -202,6 +202,8 @@ h1, h2, h3 { text-wrap: balance; }
 .playc { width: 46px; height: 46px; border-radius: 50%; background: #fff; color: var(--accent); display: grid; place-items: center; position: absolute; right: 16px; bottom: 16px; }
 .playc svg { width: 18px; height: 18px; margin-left: 2px; }
 .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.hscroll { display: flex; gap: 10px; overflow-x: auto; margin: 0 -16px; padding: 0 16px 4px; }
+.hscroll .reel { flex: none; width: 46%; }
 .reel { position: relative; border-radius: 20px; overflow: hidden; aspect-ratio: 9 / 13; max-width: 100%; display: flex; flex-direction: column; justify-content: space-between; padding: 10px; color: #fff; text-align: left; }
 .reel .bgw { position: absolute; inset: 0; }
 .reel > *:not(.bgw) { position: relative; }
@@ -704,8 +706,17 @@ function stories() {
       return `<div class="opt ${S.poll === i ? 'mine' : ''}"><span class="bar" style="width:${pct}%"></span><span>${o[0]}</span><span class="pct">${pct}%</span></div>`;
     }).join('')}
   </div>`;
+  const fol = [...S.following].filter(id => M[id] && M[id].role);
+  const folVids = VIDEOS.filter(v => fol.includes(v.av));
+  const followed = `<div class="gtitle"><b class="disp" style="font-size:24px">Mentor*innen, denen du folgst</b></div>
+  ${fol.length ? `<div class="stories" aria-label="Mentor*innen, denen du folgst">
+    ${fol.map(id => `<button class="st" data-a="toast" data-msg="Story von ${first(id)} wird abgespielt (Prototyp)"><span class="rg">${av(M[id].av, M[id].c)}</span>${first(id)}<span class="tag">${M[id].role}</span></button>`).join('')}
+  </div>
+  ${folVids.length ? `<div class="hscroll">${folVids.map(reel).join('')}</div>` : ''}` : '<div class="card"><p class="small muted">Du folgst noch niemandem. Tippe in der Crew auf eine*n Mentor*in und folge ihr oder ihm, dann erscheinen die Stories hier.</p></div>'}`;
   return `
   <div class="g-head"><span class="eyebrow">Stories</span><h1 class="disp">Von Mentor*innen und dem Comeback-Team</h1></div>
+  ${followed}
+  <div class="gtitle" style="margin-top:6px"><b class="disp" style="font-size:24px">Alle Stories</b></div>
   <button class="feat" data-a="toast" data-msg="Story wird abgespielt (Prototyp)" aria-label="${esc(feat.title)} abspielen">
     <span class="bgw g-a"></span><span class="wm">${feat.wm}</span>
     <span class="badge b-sun" style="align-self:flex-start;margin-bottom:8px">Comeback der Woche</span>
@@ -720,17 +731,13 @@ function stories() {
 
 /* Profil */
 function profil() {
-  const steps = [['Verletzt', 'done'], ['In Reha', S.comeback ? 'done' : 'cur'], ['Comeback', S.comeback ? 'done' : ''], ['Mentor*in', S.mentorApplied ? 'cur' : '']];
   const doneMs = S.ms.filter(m => m.done);
   const sug = suggestions().filter(id => !S.pending.has(id)).slice(0, 2);
   return `
   <div class="hero" style="flex-direction:row;align-items:center;gap:14px">${av('SK', 'c1', 'lg')}
     <div style="position:relative"><div class="disp" style="font-size:34px">Sara K.</div><div class="sub">${esc(S.sport)}${S.publicDetails ? ` · ${injKey()} · Woche ${S.week}` : ''}</div></div></div>
-  <div class="card"><span class="eyebrow">Dein Weg</span>
-    <div class="path">${steps.map((s, i) => `<div class="step ${s[1]}"><span class="c">${s[1] === 'done' ? `<span style="width:16px;height:16px;display:block">${I.check}</span>` : i + 1}</span>${s[0]}</div>`).join('')}</div>
-    <p class="small muted">${S.mentorApplied ? 'Deine Bewerbung als Mentor*in ist beim Comeback-Team.' : 'Nach deinem Comeback kannst du dich als Mentor*in bewerben und die Nächsten begleiten.'}</p>
-    ${S.comeback ? '' : '<button class="btn dark" data-a="cbopen">Comeback erreicht?</button>'}</div>
-  <div class="card"><div class="row between"><span class="eyebrow">Mein Comeback-Plan</span><span class="small muted">nur für dich</span></div>${planEditor()}</div>
+  <div class="card" id="plan"><div class="row between"><span class="eyebrow">Mein Comeback-Plan</span><span class="small muted">nur für dich</span></div>${planEditor()}
+    ${S.comeback ? `<p class="small" style="font-weight:700">★ Comeback erreicht.${S.mentorApplied ? ' Deine Bewerbung als Mentor*in ist beim Comeback-Team.' : ''}</p>` : '<button class="btn dark" data-a="cbopen">Comeback erreicht?</button>'}</div>
   <div class="card"><div class="row between"><span class="eyebrow">Badges und Karma</span><span class="small muted">sehen alle Mitglieder</span></div>
     <div class="stats"><div class="bdg"><span class="n">${S.karma}</span>Karma</div><div class="bdg"><span class="n">${doneMs.length}</span>Meilen&shy;steine</div><div class="bdg"><span class="n">${S.buddies.size}</span>Buddies</div><div class="bdg ${S.comeback ? '' : 'locked'}"><span class="n">★</span>Comeback</div></div>
     <p class="small muted">Karma gibt es nur für «Hat geholfen» und «Danke». Keine Rangliste.</p></div>
@@ -768,7 +775,7 @@ function comebackView() {
     <button class="btn dark" data-a="cb" data-v="stay">Comeback bestätigen und dabei bleiben</button>
     <p class="small muted">Keine wöchentlichen Check-ins mehr. Du bleibst in deiner Crew.</p>
     <button class="btn" style="background:var(--surface-2);color:var(--fg)" data-a="cb" data-v="time">Ich brauche noch Zeit</button>
-    <p class="small muted">Verschiebt dein Wunschdatum um 4 Wochen. Kein Problem, jedes Comeback hat sein Tempo.</p></div>
+    <p class="small muted">Zurück zu deinem Plan. Dort verschiebst du dein Wunschdatum. Jedes Comeback hat sein Tempo.</p></div>
   <div class="card"><button class="prow" data-a="toast" data-msg="Tagebuch wird heruntergeladen (Prototyp)"><span class="grow"><b>Tagebuch herunterladen</b><span>Alle Einträge als PDF, nur für dich</span></span><span class="muted" aria-hidden="true">›</span></button>
     <p class="small muted">Du kannst dein Ziel jederzeit ändern, zum Beispiel auf «schmerzfrei im Alltag» oder eine neue Sportart.</p></div>`;
 }
@@ -875,7 +882,7 @@ app.addEventListener('click', e => {
   else if (a === 'unview') { S.view = null; render(); }
   else if (a === 'cb') {
     S.view = null; S.tab = 'profil';
-    if (v === 'time') { S.cw += 4; flash(`Kein Problem. Neues Wunschdatum: ${dateAt(S.cw)}`); }
+    if (v === 'time') { flash('Kein Problem. Verschiebe dein Wunschdatum in deinem Plan.'); const pl = document.getElementById('plan'); if (pl) pl.scrollIntoView({ block: 'start' }); }
     else { S.comeback = true; S.ms.forEach(m => m.done = true); if (v === 'mentor') { S.mentorApplied = true; flash('Comeback-Badge erhalten. Deine Bewerbung als Mentor*in ist beim Team.'); } else { S.stay = true; S.notif.checkin = false; flash('Comeback-Badge erhalten. Schön, dass du dabei bleibst.'); } }
   }
   else if (a === 'helpful') {
