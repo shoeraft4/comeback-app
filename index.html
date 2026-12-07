@@ -164,8 +164,10 @@ h1, h2, h3 { text-wrap: balance; }
 
 .compose { display: flex; gap: 8px; align-items: center; background: var(--surface); border-radius: 18px; padding: 8px 8px 8px 10px; }
 .compose textarea { flex: 1; min-width: 0; resize: none; border: 0; background: transparent; color: var(--fg); font: inherit; height: 38px; padding: 9px 4px; }
-.composebox .compose { align-items: flex-end; }
+.composebox .compose { align-items: center; }
 .composebox .compose textarea { height: auto; min-height: 64px; line-height: 1.35; padding: 6px 4px; }
+.filterbox { padding: 12px; gap: 10px; }
+.seg4 button { font-size: 12.5px; padding-left: 2px; padding-right: 2px; }
 .cnote { font-size: 12px; color: var(--muted); line-height: 1.4; margin: 0; }
 .compose textarea:focus { outline: none; }
 .compose .send { width: 38px; height: 38px; border-radius: 50%; background: var(--accent); color: var(--accent-ink); display: grid; place-items: center; flex: none; }
@@ -367,15 +369,14 @@ const TEMPLATES = {
   Kreuzband: { goal: 'Erstes Spiel', cw: 38, ms: [['Volle Streckung', 3], ['Ohne Krücken gehen', 6], ['Erster Lauf', 12], ['Sprünge und Richtungswechsel', 20], ['Erstes Teamtraining', 30]] },
   Meniskus: { goal: 'Erstes Spiel', cw: 20, ms: [['Volle Belastung', 4], ['Volle Beugung', 8], ['Erster Lauf', 10], ['Sprünge und Richtungswechsel', 14], ['Erstes Teamtraining', 17]] }
 };
-const LEVELS = ['Freizeit', 'Aktiv im Breitensport', 'Aktiv im Leistungssport'];
 
 const M = {
   LB: { name: 'Luca B.', av: 'LB', c: 'c1', role: 'Mentor', inj: ['Kreuzband'], sport: 'Fussball', injury: 'Kreuzband', status: 'seit 6 Monaten zurück im Spiel', karma: 57, bio: 'Kreuzbandriss 2024. Ich weiss, wie zäh die Wochen 8 bis 10 sind. Fragt mich alles, am liebsten öffentlich in der Crew.', stats: [['Karma'], ['41', 'Follower'], ['18', 'Monate dabei']] },
   AS: { name: 'Anna S.', av: 'AS', c: 'c4', role: 'Mentorin', inj: ['Kreuzband', 'Meniskus'], sport: 'Unihockey', injury: 'Kreuzband und Meniskus', status: 'seit 3 Monaten zurück im Tor', karma: 38, bio: 'In Woche 9 wollte ich aufhören. Heute begleite ich andere durch genau diese Zeit.', stats: [['Karma'], ['29', 'Follower'], ['14', 'Monate dabei']] },
   MK: { name: 'Mia K.', av: 'MK', c: 'c5', role: 'Mentorin', inj: ['Meniskus'], sport: 'Basketball', injury: 'Meniskus', status: 'seit 2 Monaten zurück im Team', karma: 21, bio: 'Meniskus-Naht 2025. Ich teile, was ich im Training jetzt anders mache.', stats: [['Karma'], ['17', 'Follower'], ['9', 'Monate dabei']] },
-  LM: { name: 'Lea M.', av: 'LM', c: 'c3', inj: 'Kreuzband', sport: 'Fussball', level: 'Aktiv im Breitensport', injury: 'Kreuzband', week: 7, karma: 4, bio: 'Linksverteidigerin. Will bis zum Frühling zurück aufs Feld.', stats: [['Karma'], ['2', 'Badges'], ['3', 'Buddies']] },
-  JR: { name: 'Jonas R.', av: 'JR', c: 'c2', inj: 'Kreuzband', sport: 'Handball', level: 'Aktiv im Leistungssport', injury: 'Kreuzband', week: 9, karma: 6, bio: 'Kreisläufer. Feiere jeden Grad Beugung.', stats: [['Karma'], ['3', 'Badges'], ['4', 'Buddies']] },
-  NF: { name: 'Nina F.', av: 'NF', c: 'c5', inj: 'Meniskus', sport: 'Volleyball', level: 'Aktiv im Breitensport', injury: 'Meniskus', week: 5, karma: 1, bio: 'Aussenangreiferin. Meniskus-Naht im Herbst, Ziel: Saisonstart.', stats: [['Karma'], ['1', 'Badges'], ['2', 'Buddies']] }
+  LM: { name: 'Lea M.', av: 'LM', c: 'c3', inj: 'Kreuzband', sport: 'Fussball', injury: 'Kreuzband', week: 7, karma: 4, bio: 'Linksverteidigerin. Will bis zum Frühling zurück aufs Feld.', stats: [['Karma'], ['2', 'Badges'], ['3', 'Buddies']] },
+  JR: { name: 'Jonas R.', av: 'JR', c: 'c2', inj: 'Kreuzband', sport: 'Handball', injury: 'Kreuzband', week: 9, karma: 6, bio: 'Kreisläufer. Feiere jeden Grad Beugung.', stats: [['Karma'], ['3', 'Badges'], ['4', 'Buddies']] },
+  NF: { name: 'Nina F.', av: 'NF', c: 'c5', inj: 'Meniskus', sport: 'Volleyball', injury: 'Meniskus', week: 5, karma: 1, bio: 'Aussenangreiferin. Meniskus-Naht im Herbst, Ziel: Saisonstart.', stats: [['Karma'], ['1', 'Badges'], ['2', 'Buddies']] }
 };
 const POLL = { q: 'Worüber soll Luca in seiner nächsten Story sprechen?', opts: [['Angst vor dem ersten Lauf', 18], ['Reha neben Job oder Studium', 14], ['Der erste Match-Tag', 11]] };
 const RULES = [
@@ -387,7 +388,7 @@ const RULES = [
 const HINT = 'Bei akuten Beschwerden nicht warten: Ärztin oder Physio kontaktieren.';
 
 const S = {
-  screen: 'onboard', step: 0, injury: 'Kreuzband (ACL)', sport: 'Handball', level: 'Aktiv im Breitensport', since: 'OP', week: 8, start: new Date(Date.now() - 58 * 864e5).toISOString().slice(0, 10),
+  screen: 'onboard', step: 0, injury: 'Kreuzband (ACL)', sport: 'Handball', since: 'OP', week: 8, start: new Date(Date.now() - 58 * 864e5).toISOString().slice(0, 10),
   goal: 'Erstes Spiel', cw: 38, ms: [], msTouched: false,
   tab: 'home', view: null, member: null, toast: '',
   d: { pain: null, note: '', adh: null }, checkedIn: false, shared: false, streak: 0, karma: 2, offer: null,
@@ -456,13 +457,13 @@ function applyTemplate() {
 const sortMs = () => S.ms.sort((a, b) => a.w - b.w);
 const nextMs = () => S.ms.filter(m => !m.done).sort((a, b) => a.w - b.w)[0];
 
-/* Buddy-Vorschläge: Verletzung, Sportart, Woche und Ziel-Level */
+/* Buddy-Vorschläge: Verletzung, Sportart und Woche */
 function suggestions() {
   return Object.keys(M).filter(id => !M[id].role && M[id].inj === injKey() && !S.buddies.has(id))
-    .map(id => { const m = M[id]; return { id, score: (m.sport === S.sport ? 3 : 0) + (m.level === S.level ? 2 : 0) - Math.abs(m.week - S.week) / 2 }; })
+    .map(id => { const m = M[id]; return { id, score: (m.sport === S.sport ? 3 : 0) - Math.abs(m.week - S.week) / 2 }; })
     .sort((a, b) => b.score - a.score).map(x => x.id);
 }
-const why = id => { const m = M[id]; const p = [`Woche ${m.week}`]; if (m.sport === S.sport) p.push('gleiche Sportart'); if (m.level === S.level) p.push('gleiches Ziel-Level'); return `${m.inj} · ${p.join(' · ')}`; };
+const why = id => { const m = M[id]; const p = [`Woche ${m.week}`]; if (m.sport === S.sport) p.push('gleiche Sportart'); return `${m.inj} · ${p.join(' · ')}`; };
 function buddyBtn(id, big) {
   if (S.buddies.has(id)) return `<span class="chip" aria-pressed="true">${big ? 'Ihr seid Reha-Buddies' : 'Buddies'}</span>`;
   if (S.pending.has(id)) return `<span class="chip" style="opacity:.7">Angefragt</span>`;
@@ -483,13 +484,14 @@ function topBar() {
 }
 
 /* Meilensteine anpassen (IKEA-Effekt): Ziel, Wunschdatum und Wochen der Vorlage */
-function planEditor() {
+function planEditor(ob) {
   return `<div class="goalbox">
-      <label class="eyebrow" for="goal">Mein Ziel</label>
+      <label class="eyebrow" for="goal">${ob ? '1 · Was ist dein grosses Ziel?' : 'Mein Ziel'}</label>
       <input class="inp" id="goal" data-k="goal" value="${esc(S.goal)}" aria-label="Mein Comeback-Ziel">
-      <div class="row between" style="margin-top:4px"><div><b>Wunschdatum</b><div class="small muted">Woche ${S.cw} · ${dateAt(S.cw)}</div></div>
+      <div class="row between" style="margin-top:4px"><div><b>${ob ? 'Bis wann? (Wunschdatum)' : 'Wunschdatum'}</b><div class="small muted">Woche ${S.cw} · ${dateAt(S.cw)}</div></div>
         <div class="stepper"><button data-a="cw" data-d="-1" aria-label="Eine Woche früher">−</button><button data-a="cw" data-d="1" aria-label="Eine Woche später">+</button></div></div>
     </div>
+    ${ob ? `<div><span class="eyebrow">2 · Deine Zwischenziele</span><p class="small muted" style="margin-top:4px">Schon geschafft? Hake es ab. Mit − und + verschiebst du die Woche.</p></div>` : ''}
     <div class="msl">${S.ms.map((m, i) => `<div class="msrow ${m.done ? 'done' : ''}">
       <button class="mscheck" data-a="msdone" data-v="${i}" aria-pressed="${m.done}" aria-label="${esc(m.t)} geschafft">${m.done ? I.check : ''}</button>
       <span class="msname">${esc(m.t)}</span>
@@ -526,18 +528,16 @@ function onboarding() {
       <div class="foot"><button class="btn" data-a="next">Weiter</button></div>`;
   } else if (st === 2) {
     const sports = ['Fussball', 'Handball', 'Unihockey', 'Basketball', 'Volleyball', 'Ski', 'Anderes'];
-    body = `${dots}<h1 class="disp">Dein Sport, dein <em>Level</em></h1>
+    body = `${dots}<h1 class="disp">Was ist <em>dein Sport?</em></h1>
       <div class="chips" style="flex-wrap:wrap;margin:0;padding:0">${sports.map(x => `<button class="chip" aria-pressed="${S.sport === x}" data-a="sport" data-v="${x}">${x}</button>`).join('')}</div>
-      <span class="eyebrow">Ziel-Level</span>
-      <div class="plist">${LEVELS.map(l => `<button class="opt ${S.level === l ? 'mine' : ''}" data-a="level" data-v="${l}"><span>${l}</span>${S.level === l ? `<span style="width:18px;height:18px;color:var(--accent)">${I.check}</span>` : ''}</button>`).join('')}</div>
-      <p class="small muted">Damit wir dir Buddies mit einem ähnlichen Ziel vorschlagen. Nach deinem Alter fragen wir nicht.</p>
+      <p class="small muted">Damit wir dir Buddies aus deinem Sport vorschlagen und du den Raum für deine Sportart bekommst.</p>
       <div class="foot"><button class="btn" data-a="next">Weiter</button></div>`;
   } else if (st === 3) {
     body = `${dots}<h1 class="disp">Spielregeln und <em>deine Daten</em></h1>
       <p class="muted">Damit sich alle trauen, offen über ihre Reha zu reden.</p>
       <ol class="rules">${RULES.map((r, i) => `<li><span class="num">${i + 1}</span><div><b>${r[0]}</b><span>${r[1]}</span></div></li>`).join('')}</ol>
       <div class="card" style="gap:8px">
-        <span class="eyebrow">Sehen andere Mitglieder</span><p class="small">Vorname oder Pseudonym, Sportart, Ziel-Level, Badges, Karma${S.publicDetails ? ', Verletzung und Reha-Woche' : ''}</p>
+        <span class="eyebrow">Sehen andere Mitglieder</span><p class="small">Vorname oder Pseudonym, Sportart, Badges, Karma${S.publicDetails ? ', Verletzung und Reha-Woche' : ''}</p>
         <span class="eyebrow">Siehst nur du</span><p class="small">Tagebuch, Comeback-Datum, Meilensteine</p>
         <span class="eyebrow">Nie</span><p class="small">Öffentlich ausserhalb der App, Weitergabe an Sponsoren</p>
         <div class="setrow"><label for="pub">Verletzung und Reha-Woche zeigen<small>Hilft anderen, dich einzuordnen, und ermöglicht Buddy-Vorschläge.</small></label>
@@ -547,8 +547,8 @@ function onboarding() {
       <div class="foot"><button class="btn" data-a="next" ${S.rulesOk && S.consent ? '' : 'disabled'}>Weiter</button></div>`;
   } else if (st === 4) {
     body = `${dots}<h1 class="disp">Dein Ziel, <em>dein Plan</em></h1>
-      <p class="muted">Wir haben eine Vorlage für ${injKey()} eingesetzt. Mach sie zu deinem Plan, am besten zusammen mit deiner Physio. Du kannst alles jederzeit ändern.</p>
-      <div class="card">${planEditor()}</div>
+      <p class="muted">Eine Vorlage für ${injKey()} ist schon eingetragen. Passe sie an, am besten mit deiner Physio. Nur du siehst deinen Plan und kannst ihn jederzeit im Profil ändern.</p>
+      <div class="card">${planEditor(true)}</div>
       <div class="foot"><button class="btn" data-a="next">Plan übernehmen</button></div>`;
   } else {
     const sug = suggestions().slice(0, 2);
@@ -666,7 +666,7 @@ function crew() {
   <form class="composebox card" id="compose">
     <span class="eyebrow">Frag deine Crew</span>
     <div class="row" style="gap:6px;flex-wrap:wrap">${Object.keys(TYPES).map(t => `<button type="button" class="chip sm ${S.ctype === t ? 'on' : ''}" aria-pressed="${S.ctype === t}" data-a="ctype" data-v="${t}">${TYPES[t]}</button>`).join('')}</div>
-    <div class="compose">${av('SK', 'c1', 'sm')}<label for="msg" style="position:absolute;left:-9999px">Beitrag schreiben</label>
+    <div class="compose"><label for="msg" style="position:absolute;left:-9999px">Beitrag schreiben</label>
     <textarea id="msg" rows="3" placeholder="${ph}"></textarea><button class="send" type="submit" aria-label="Posten">${I.send}</button></div>
     <p class="cnote">Erfahrungen teilen, keine Diagnosen. ${HINT}</p>
   </form>
@@ -677,9 +677,11 @@ function crew() {
     ${sug.length && S.publicDetails ? `<span class="eyebrow" style="margin-top:4px">Vorschläge</span><div class="plist">${sug.map(id => `<div class="row between">${prow(id, why(id))}${buddyBtn(id)}</div>`).join('')}</div>` : ''}` : ''}
   </div>
   <div class="gtitle" style="margin-top:6px"><b class="disp" style="font-size:24px">Crew-Forum</b><span class="legend">${roomName}</span></div>
-  <div class="chips"><button class="chip" style="${S.near ? '' : 'background:var(--accent-soft);color:var(--accent)'}" aria-pressed="${S.near}" data-a="near" title="Reha-Woche W${Math.max(0, S.week - 2)} bis W${S.week + 2}">In derselben Reha-Phase</button>
-    ${[['alle', 'Alle'], ['frage', 'Fragen'], ['erfahrung', 'Erfahrungen'], ['meilenstein', 'Meilensteine']].map(c => `<button class="chip" aria-pressed="${S.ptype === c[0]}" data-a="ptype" data-v="${c[0]}">${c[1]}</button>`).join('')}</div>
-  ${S.near ? `<p class="small muted" style="margin-top:-4px">Beiträge von Leuten in Reha-Woche ${Math.max(0, S.week - 2)} bis ${S.week + 2}, wie du gerade.</p>` : ''}
+  <div class="card filterbox">
+    <div class="setrow"><label for="near">In derselben Reha-Phase<small>Nur Beiträge aus Woche ${Math.max(0, S.week - 2)} bis ${S.week + 2}, wie du gerade</small></label>
+    <input type="checkbox" class="toggle" id="near" data-a="near" ${S.near ? 'checked' : ''}></div>
+    <div class="seg2 seg4" role="group" aria-label="Beitragsart">${[['alle', 'Alle'], ['frage', 'Fragen'], ['erfahrung', 'Erfahrungen'], ['meilenstein', 'Meilensteine']].map(c => `<button aria-pressed="${S.ptype === c[0]}" data-a="ptype" data-v="${c[0]}">${c[1]}</button>`).join('')}</div>
+  </div>
   ${posts || `<div class="card"><b>Noch nichts hier</b><p class="small muted">Stell die erste Frage in diesem Raum.</p></div>`}`;
 }
 
@@ -723,7 +725,7 @@ function profil() {
   const sug = suggestions().filter(id => !S.pending.has(id)).slice(0, 2);
   return `
   <div class="hero" style="flex-direction:row;align-items:center;gap:14px">${av('SK', 'c1', 'lg')}
-    <div style="position:relative"><div class="disp" style="font-size:34px">Sara K.</div><div class="sub">${esc(S.sport)} · ${esc(S.level)}${S.publicDetails ? ` · ${injKey()} · Woche ${S.week}` : ''}</div></div></div>
+    <div style="position:relative"><div class="disp" style="font-size:34px">Sara K.</div><div class="sub">${esc(S.sport)}${S.publicDetails ? ` · ${injKey()} · Woche ${S.week}` : ''}</div></div></div>
   <div class="card"><span class="eyebrow">Dein Weg</span>
     <div class="path">${steps.map((s, i) => `<div class="step ${s[1]}"><span class="c">${s[1] === 'done' ? `<span style="width:16px;height:16px;display:block">${I.check}</span>` : i + 1}</span>${s[0]}</div>`).join('')}</div>
     <p class="small muted">${S.mentorApplied ? 'Deine Bewerbung als Mentor*in ist beim Comeback-Team.' : 'Nach deinem Comeback kannst du dich als Mentor*in bewerben und die Nächsten begleiten.'}</p>
@@ -739,7 +741,7 @@ function profil() {
     <div class="plist">${[...S.buddies].map(id => prow(id)).join('')}${[...S.pending].map(id => prow(id, 'Anfrage gesendet')).join('')}${S.buddies.size + S.pending.size ? '' : '<p class="small muted">Noch keine Buddies. Frag jemanden aus deiner Crew an.</p>'}</div>
     <div class="gtitle"><b>Du folgst</b><span class="legend">einseitig</span></div>
     <div class="plist">${[...S.following].map(id => prow(id)).join('') || '<p class="small muted">Du folgst noch niemandem.</p>'}</div>
-    ${sug.length && S.publicDetails ? `<div class="gtitle"><b>Buddy-Vorschläge</b><span class="legend">Verletzung, Sport, Woche, Level</span></div><div class="plist">${sug.map(id => prow(id, why(id))).join('')}</div>` : ''}
+    ${sug.length && S.publicDetails ? `<div class="gtitle"><b>Buddy-Vorschläge</b><span class="legend">Verletzung, Sport, Woche</span></div><div class="plist">${sug.map(id => prow(id, why(id))).join('')}</div>` : ''}
   </div>
   <div class="card"><span class="eyebrow">Benachrichtigungen</span>
     ${[['checkin', 'Wöchentlicher Check-in', 'Einmal pro Woche, Sonntag 18 Uhr'], ['replies', 'Antworten auf meine Fragen', 'Sofort'], ['crew', 'Neue Beiträge in meiner Crew', 'Zusammenfassung einmal pro Woche']].map(n => `
@@ -777,7 +779,7 @@ function comebackView() {
 function memberView(id) {
   const m = M[id], f = first(id);
   const isB = S.buddies.has(id), isP = S.pending.has(id), isF = S.following.has(id);
-  const tag = m.role ? `${m.role} · ${m.status}` : `${m.level} · Woche ${m.week}`;
+  const tag = m.role ? `${m.role} · ${m.status}` : `${m.sport} · Woche ${m.week}`;
   const action = m.role
     ? `<button class="btn ${isF ? 'dark' : ''}" data-a="follow" data-v="${id}">${isF ? `Du folgst ${f}` : `${f} folgen`}</button>
        <p class="small muted">Folgen ist einseitig: Du siehst ${f}s Stories und Antworten. Mentor*innen schreibst du nicht direkt. Frag öffentlich in der Crew, das hilft auch anderen.</p>`
@@ -844,7 +846,6 @@ app.addEventListener('click', e => {
   else if (a === 'back') { S.step = Math.max(0, S.step - 1); render(); }
   else if (a === 'injury') { S.injury = v; S.msTouched = false; applyTemplate(); render(); }
   else if (a === 'sport') { S.sport = v; render(); }
-  else if (a === 'level') { S.level = v; render(); }
   else if (a === 'since') { S.since = v; render(); }
   else if (a === 'rules') { S.rulesOk = b.checked; render(true); }
   else if (a === 'consent') { S.consent = b.checked; render(true); }
@@ -886,7 +887,7 @@ app.addEventListener('click', e => {
   }
   else if (a === 'room') { S.room = v; render(true); }
   else if (a === 'ptype') { S.ptype = v; render(true); }
-  else if (a === 'near') { S.near = !S.near; render(true); }
+  else if (a === 'near') { S.near = b.checked; render(true); }
   else if (a === 'ctype') { S.ctype = v; const t = document.getElementById('msg'); const keep = t ? t.value : ''; render(true); const n = document.getElementById('msg'); if (n) { n.value = keep; n.focus(); } }
   else if (a === 'vote') { S.poll = +v; render(true); }
   else if (a === 'react') {
