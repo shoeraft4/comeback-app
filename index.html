@@ -737,7 +737,9 @@ function profil() {
   <div class="hero" style="flex-direction:row;align-items:center;gap:14px">${av('SK', 'c1', 'lg')}
     <div style="position:relative"><div class="disp" style="font-size:34px">Sara K.</div><div class="sub">${esc(S.sport)}${S.publicDetails ? ` · ${injKey()} · Woche ${S.week}` : ''}</div></div></div>
   <div class="card" id="plan"><div class="row between"><span class="eyebrow">Mein Comeback-Plan</span><span class="small muted">nur für dich</span></div>${planEditor()}
-    ${S.comeback ? `<p class="small" style="font-weight:700">★ Comeback erreicht.${S.mentorApplied ? ' Deine Bewerbung als Mentor*in ist beim Comeback-Team.' : ''}</p>` : '<button class="btn dark" data-a="cbopen">Comeback erreicht?</button>'}</div>
+    ${S.comeback ? `<p class="small" style="font-weight:700">★ Comeback erreicht.${S.mentorApplied ? ' Deine Bewerbung als Mentor*in ist beim Comeback-Team.' : ''}</p>
+    ${S.mentorApplied ? '<button class="btn" style="background:var(--surface-2);color:var(--fg)" data-a="mentorapp" data-v="0">Bewerbung zurückziehen</button>' : '<button class="btn" data-a="mentorapp" data-v="1">Als Mentor*in bewerben</button>'}
+    <button class="btn" style="background:var(--surface-2);color:var(--fg)" data-a="cbundo">Doch noch nicht so weit? Zurück in die Reha</button>` : '<button class="btn dark" data-a="cbopen">Comeback erreicht?</button>'}</div>
   <div class="card"><div class="row between"><span class="eyebrow">Badges und Karma</span><span class="small muted">sehen alle Mitglieder</span></div>
     <div class="stats"><div class="bdg"><span class="n">${S.karma}</span>Karma</div><div class="bdg"><span class="n">${doneMs.length}</span>Meilen&shy;steine</div><div class="bdg"><span class="n">${S.buddies.size}</span>Buddies</div><div class="bdg ${S.comeback ? '' : 'locked'}"><span class="n">★</span>Comeback</div></div>
     <p class="small muted">Karma gibt es nur für «Hat geholfen» und «Danke». Keine Rangliste.</p></div>
@@ -878,12 +880,14 @@ app.addEventListener('click', e => {
     if (v === '1') { S.posts.unshift({ id: 'm' + Date.now(), type: 'meilenstein', who: 'Sara K.', av: 'SK', inj: injKey(), sport: S.sport, week: S.week, since: S.since, time: 'gerade eben', milestone: { v: `W${S.week}`, t: `${S.offer} geschafft!` }, text: '', r: { stark: 0, kenn: 0, danke: 0 }, mine: null, replies: [] }); S.offer = null; flash('In der Crew geteilt.'); }
     else { S.offer = null; render(true); }
   }
+  else if (a === 'cbundo') { S.comeback = false; S.stay = false; S.mentorApplied = false; S.notif.checkin = true; if (S.msBak) S.ms.forEach((m, i) => { m.done = S.msBak[i] ?? m.done; }); flash('Alles klar, du bist zurück in der Reha. Dein Plan ist wieder offen.'); }
+  else if (a === 'mentorapp') { S.mentorApplied = v === '1'; flash(S.mentorApplied ? 'Deine Bewerbung als Mentor*in ist beim Comeback-Team.' : 'Bewerbung zurückgezogen. Du kannst dich jederzeit wieder bewerben.'); }
   else if (a === 'cbopen') { S.view = 'comeback'; S.member = null; render(); }
   else if (a === 'unview') { S.view = null; render(); }
   else if (a === 'cb') {
     S.view = null; S.tab = 'profil';
     if (v === 'time') { flash('Kein Problem. Verschiebe dein Wunschdatum in deinem Plan.'); const pl = document.getElementById('plan'); if (pl) pl.scrollIntoView({ block: 'start' }); }
-    else { S.comeback = true; S.ms.forEach(m => m.done = true); if (v === 'mentor') { S.mentorApplied = true; flash('Comeback-Badge erhalten. Deine Bewerbung als Mentor*in ist beim Team.'); } else { S.stay = true; S.notif.checkin = false; flash('Comeback-Badge erhalten. Schön, dass du dabei bleibst.'); } }
+    else { S.msBak = S.ms.map(m => m.done); S.comeback = true; S.ms.forEach(m => m.done = true); if (v === 'mentor') { S.mentorApplied = true; flash('Comeback-Badge erhalten. Deine Bewerbung als Mentor*in ist beim Team.'); } else { S.stay = true; S.notif.checkin = false; flash('Comeback-Badge erhalten. Schön, dass du dabei bleibst.'); } }
   }
   else if (a === 'helpful') {
     const p = S.posts.find(x => x.id === v), r = p.replies.find(x => x.id === b.dataset.r);
