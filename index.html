@@ -385,7 +385,7 @@ const RULES = [
   ['Erfahrungen teilen, keine Diagnosen', 'Bei Schmerzen oder Unsicherheit: Ärztin oder Physio fragen.'],
   ['Respekt, gerade bei Rückschlägen', 'Jedes Comeback hat ein eigenes Tempo.'],
   ['Was hier geteilt wird, bleibt hier', 'Keine Screenshots von Beiträgen anderer.'],
-  ['Melden statt streiten', 'Mentor*innen moderieren und schauen sich Meldungen an.']
+  ['Melden statt streiten', 'Moderator*innen schauen sich Meldungen an.']
 ];
 const HINT = 'Bei akuten Beschwerden nicht warten: Ärztin oder Physio kontaktieren.';
 
@@ -652,7 +652,7 @@ function crew() {
     ${x.text ? `<p>${esc(x.text)}</p>` : ''}
     ${x.type === 'frage' && !x.replies.length ? `<p class="small muted">Noch keine Antwort. ${own ? 'Kommt in 24 Stunden keine, holen wir Mentor*innen mit derselben Verletzung dazu.' : 'Weisst du etwas aus eigener Erfahrung?'}</p>` : ''}
     ${replies}
-    <div class="reacts">${R.map(r => `<button class="re" aria-pressed="${x.mine === r[0]}" data-a="react" data-v="${x.id}" data-r="${r[0]}">${r[2]}${r[1]} ${x.r[r[0]]}</button>`).join('')}${!own ? '<button class="report" data-a="toast" data-msg="Danke. Ein*e Mentor*in schaut sich den Beitrag an.">Melden</button>' : ''}</div>
+    <div class="reacts">${R.map(r => `<button class="re" aria-pressed="${x.mine === r[0]}" data-a="react" data-v="${x.id}" data-r="${r[0]}">${r[2]}${r[1]} ${x.r[r[0]]}</button>`).join('')}${!own ? '<button class="report" data-a="toast" data-msg="Danke. Moderator*innen schauen sich den Beitrag an.">Melden</button>' : ''}</div>
   </article>`;
   }).join('');
   const mentors = Object.keys(M).filter(id => M[id].role && (S.room !== 'inj' || M[id].inj.includes(ik)));
