@@ -314,6 +314,8 @@ h1, h2, h3 { text-wrap: balance; }
 .mscheck svg { width: 14px; height: 14px; }
 .msrow.done .mscheck { background: var(--accent); border-color: var(--accent); }
 .msname { flex: 1; min-width: 0; border: 0; border-bottom: 1px dashed var(--line); background: transparent; color: var(--fg); font: inherit; font-weight: 600; font-size: 14px; padding: 6px 2px; }
+.mshandle { flex: none; width: 18px; text-align: center; color: var(--muted); font-size: 16px; cursor: grab; touch-action: none; user-select: none; }
+.msrow.dragging { opacity: .9; background: var(--surface-2); border-radius: 10px; box-shadow: 0 4px 14px rgba(0,0,0,.12); position: relative; z-index: 2; }
 .msdel { width: 26px; height: 26px; display: grid; place-items: center; color: var(--muted); flex: none; }
 .msdel svg { width: 15px; height: 15px; }
 .msrow.done .msname { color: var(--muted); text-decoration: line-through; }
@@ -495,8 +497,9 @@ function planEditor(ob) {
       <div class="row between" style="margin-top:4px"><div><b>${ob ? 'Bis wann? (Wunschdatum)' : 'Wunschdatum'}</b><div class="small muted">Woche ${S.cw} · ${dateAt(S.cw)}</div></div>
         <div class="stepper"><button data-a="cw" data-d="-1" aria-label="Eine Woche früher">−</button><button data-a="cw" data-d="1" aria-label="Eine Woche später">+</button></div></div>
     </div>
-    ${ob ? `<div><span class="eyebrow">2 · Deine Zwischenziele</span><p class="small muted" style="margin-top:4px">Schon geschafft? Hake es ab. Tippe auf den Namen, um ihn zu ändern, mit − und + verschiebst du die Woche, mit × löschst du es.</p></div>` : ''}
-    <div class="msl">${S.ms.map((m, i) => `<div class="msrow ${m.done ? 'done' : ''}">
+    ${ob ? `<div><span class="eyebrow">2 · Deine Zwischenziele</span><p class="small muted" style="margin-top:4px">Schon geschafft? Hake es ab. Tippe auf den Namen, um ihn zu ändern. Mit ⠿ ziehst du es an eine andere Stelle, mit − und + änderst du die Woche, mit × löschst du es.</p></div>` : ''}
+    <div class="msl">${S.ms.map((m, i) => `<div class="msrow ${m.done ? 'done' : ''}" data-row="${i}">
+      <span class="mshandle" data-drag="${i}" aria-label="${esc(m.t)} verschieben" title="Ziehen zum Verschieben">⠿</span>
       <button class="mscheck" data-a="msdone" data-v="${i}" aria-pressed="${m.done}" aria-label="${esc(m.t)} geschafft">${m.done ? I.check : ''}</button>
       <input class="msname" data-k="msname" data-i="${i}" value="${esc(m.t)}" maxlength="40" aria-label="Name des Zwischenziels">
       <div class="stepper sm"><button data-a="msw" data-v="${i}" data-d="-1" aria-label="${esc(m.t)} früher">−</button><span>W${m.w}</span><button data-a="msw" data-v="${i}" data-d="1" aria-label="${esc(m.t)} später">+</button></div>
@@ -842,6 +845,32 @@ function render(keep) {
   const n = document.getElementById('scroll') || app.querySelector('.ob'); if (n && keep) n.scrollTop = top;
 }
 
+/* Zwischenziele per Drag-and-drop umsortieren: Inhalte wandern, die Wochen bleiben an ihrem Platz */
+let drag = null;
+app.addEventListener('pointerdown', e => {
+  const h = e.target.closest('[data-drag]'); if (!h) return;
+  e.preventDefault();
+  const row = h.closest('.msrow'), list = row.parentElement;
+  drag = { row, list, from: +h.dataset.drag };
+  row.classList.add('dragging'); h.setPointerCapture(e.pointerId);
+});
+app.addEventListener('pointermove', e => {
+  if (!drag) return;
+  const rows = [...drag.list.querySelectorAll('.msrow')].filter(r => r !== drag.row);
+  const after = rows.find(r => { const b = r.getBoundingClientRect(); return e.clientY < b.top + b.height / 2; });
+  after ? drag.list.insertBefore(drag.row, after) : drag.list.appendChild(drag.row);
+});
+const endDrag = () => {
+  if (!drag) return;
+  const order = [...drag.list.querySelectorAll('.msrow')].map(r => +r.dataset.row);
+  drag = null;
+  const weeks = S.ms.map(m => m.w).sort((a, b) => a - b);
+  const moved = order.map(i => S.ms[i]);
+  S.ms = moved.map((m, k) => ({ ...m, w: weeks[k] }));
+  S.msTouched = true; render(true);
+};
+app.addEventListener('pointerup', endDrag);
+app.addEventListener('pointercancel', endDrag);
 app.addEventListener('change', e => { if (e.target.id === 'startdate') e.target.dispatchEvent(new Event('input', { bubbles: true })); });
 app.addEventListener('input', e => {
   const t = e.target, k = t.dataset.k;
