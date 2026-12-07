@@ -313,7 +313,9 @@ h1, h2, h3 { text-wrap: balance; }
 .mscheck { width: 24px; height: 24px; border-radius: 50%; border: 2px solid var(--line); display: grid; place-items: center; flex: none; color: #fff; }
 .mscheck svg { width: 14px; height: 14px; }
 .msrow.done .mscheck { background: var(--accent); border-color: var(--accent); }
-.msname { flex: 1; min-width: 0; color: var(--fg); font: inherit; font-weight: 600; font-size: 14px; padding: 6px 2px; }
+.msname { flex: 1; min-width: 0; border: 0; border-bottom: 1px dashed var(--line); background: transparent; color: var(--fg); font: inherit; font-weight: 600; font-size: 14px; padding: 6px 2px; }
+.msdel { width: 26px; height: 26px; display: grid; place-items: center; color: var(--muted); flex: none; }
+.msdel svg { width: 15px; height: 15px; }
 .msrow.done .msname { color: var(--muted); text-decoration: line-through; }
 .composebox { padding: 12px; gap: 10px; }
 .composebox .compose { padding: 0; }
@@ -493,13 +495,15 @@ function planEditor(ob) {
       <div class="row between" style="margin-top:4px"><div><b>${ob ? 'Bis wann? (Wunschdatum)' : 'Wunschdatum'}</b><div class="small muted">Woche ${S.cw} · ${dateAt(S.cw)}</div></div>
         <div class="stepper"><button data-a="cw" data-d="-1" aria-label="Eine Woche früher">−</button><button data-a="cw" data-d="1" aria-label="Eine Woche später">+</button></div></div>
     </div>
-    ${ob ? `<div><span class="eyebrow">2 · Deine Zwischenziele</span><p class="small muted" style="margin-top:4px">Schon geschafft? Hake es ab. Mit − und + verschiebst du die Woche.</p></div>` : ''}
+    ${ob ? `<div><span class="eyebrow">2 · Deine Zwischenziele</span><p class="small muted" style="margin-top:4px">Schon geschafft? Hake es ab. Tippe auf den Namen, um ihn zu ändern, mit − und + verschiebst du die Woche, mit × löschst du es.</p></div>` : ''}
     <div class="msl">${S.ms.map((m, i) => `<div class="msrow ${m.done ? 'done' : ''}">
       <button class="mscheck" data-a="msdone" data-v="${i}" aria-pressed="${m.done}" aria-label="${esc(m.t)} geschafft">${m.done ? I.check : ''}</button>
-      <span class="msname">${esc(m.t)}</span>
-      <div class="stepper sm"><button data-a="msw" data-v="${i}" data-d="-1" aria-label="${esc(m.t)} früher">−</button><span>W${m.w}</span><button data-a="msw" data-v="${i}" data-d="1" aria-label="${esc(m.t)} später">+</button></div></div>`).join('')}
+      <input class="msname" data-k="msname" data-i="${i}" value="${esc(m.t)}" maxlength="40" aria-label="Name des Zwischenziels">
+      <div class="stepper sm"><button data-a="msw" data-v="${i}" data-d="-1" aria-label="${esc(m.t)} früher">−</button><span>W${m.w}</span><button data-a="msw" data-v="${i}" data-d="1" aria-label="${esc(m.t)} später">+</button></div>
+      <button class="msdel" data-a="msdel" data-v="${i}" aria-label="${esc(m.t)} löschen">${I.x}</button></div>`).join('') || '<p class="small muted">Keine Zwischenziele. Du kannst jederzeit welche hinzufügen.</p>'}
     </div>
-    <p class="small muted">Vorlage für ${injKey()}. Verschiebe die Wochen so, wie es mit deiner Physio passt.</p>`;
+    ${S.ms.length < 10 ? `<button class="chip" style="align-self:flex-start" data-a="msadd">+ Zwischenziel (${S.ms.length}/10)</button>` : '<p class="small muted">Maximal 10 Zwischenziele.</p>'}
+    <p class="small muted">Startet mit einer Vorlage für ${injKey()}. Passe sie so an, wie es mit deiner Physio passt.</p>`;
 }
 
 /* Onboarding in 6 Screens (Willkommen + 5 Schritte) */
@@ -841,7 +845,8 @@ function render(keep) {
 app.addEventListener('change', e => { if (e.target.id === 'startdate') e.target.dispatchEvent(new Event('input', { bubbles: true })); });
 app.addEventListener('input', e => {
   const t = e.target, k = t.dataset.k;
-  if (k === 'goal') { S.goal = t.value; S.msTouched = true; }
+  if (k === 'msname') { S.ms[+t.dataset.i].t = t.value; S.msTouched = true; }
+  else if (k === 'goal') { S.goal = t.value; S.msTouched = true; }
   else if (k === 'note') S.d.note = t.value;
   else if (t.id === 'startdate' && t.value) { S.start = t.value > todayIso() ? todayIso() : t.value; S.week = Math.floor(daysSince() / 7); document.getElementById('wkval').innerHTML = `Du bist in <b>Woche ${S.week}</b> ${sinceTxt(S.since)} (Tag ${daysSince()}).`; }
 });
@@ -875,6 +880,8 @@ app.addEventListener('click', e => {
     if (m.done && S.screen === 'app') { S.offer = m.t; flash(`Meilenstein «${m.t}» geschafft. Badge freigeschaltet!`); } else render(true);
   }
   else if (a === 'msw') { const m = S.ms[+v]; m.w = Math.min(Math.max(1, S.cw - 1), Math.max(1, m.w + +b.dataset.d)); sortMs(); S.msTouched = true; render(true); }
+  else if (a === 'msdel') { S.ms.splice(+v, 1); S.msTouched = true; render(true); }
+  else if (a === 'msadd') { if (S.ms.length >= 10) return; const nm = { t: 'Neues Zwischenziel', w: Math.min(Math.max(1, S.cw - 1), S.week + 2), done: false }; S.ms.push(nm); sortMs(); S.msTouched = true; render(true); const el = document.querySelectorAll('.msname')[S.ms.indexOf(nm)]; if (el) { el.focus(); el.select(); } }
   else if (a === 'cw') { S.cw = Math.max(S.week + 1, S.cw + +b.dataset.d); S.msTouched = true; render(true); }
   else if (a === 'offer') {
     if (v === '1') { S.posts.unshift({ id: 'm' + Date.now(), type: 'meilenstein', who: 'Sara K.', av: 'SK', inj: injKey(), sport: S.sport, week: S.week, since: S.since, time: 'gerade eben', milestone: { v: `W${S.week}`, t: `${S.offer} geschafft!` }, text: '', r: { stark: 0, kenn: 0, danke: 0 }, mine: null, replies: [] }); S.offer = null; flash('In der Crew geteilt.'); }
