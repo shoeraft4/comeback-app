@@ -410,8 +410,6 @@ const S = {
     { id: 'p4', type: 'erfahrung', who: 'Luca B.', av: 'LB', inj: 'Kreuzband', sport: 'Fussball', time: 'vor 2 Std.',
       text: 'Willkommen an die 5 Neuen in der Kreuzband-Crew! Die Wochen 8 bis 10 fühlen sich oft zäh an, viele nennen es das Reha-Loch. Es geht vorbei. Fragt öffentlich, dann hilft die Antwort allen.',
       r: { stark: 9, kenn: 3, danke: 23 }, mine: 'danke', replies: [] },
-    { id: 'p5', type: 'checkin', who: 'Lea M.', av: 'LM', inj: 'Kreuzband', sport: 'Fussball', week: 7, since: 'OP', time: 'vor 3 Std.',
-      text: 'Mein Check-in diese Woche, bewusst geteilt: Übungen gemacht, Schmerz 2 von 5. Langsam geht es aufwärts.', r: { stark: 12, kenn: 2, danke: 0 }, mine: null, replies: [] },
     { id: 'p6', type: 'frage', who: 'Nina F.', av: 'NF', inj: 'Meniskus', sport: 'Volleyball', week: 5, since: 'OP', time: 'vor 4 Std.',
       text: 'Meniskus-Naht vor 5 Wochen: Wie lange habt ihr die Schiene getragen? Ich halte es kaum noch aus.',
       r: { stark: 0, kenn: 6, danke: 0 }, mine: null,
@@ -570,7 +568,7 @@ function home() {
   <div class="card">
     <div class="row between"><span class="eyebrow">Comeback-Tagebuch · Woche ${w}</span><span class="badge b-sun">${S.checkedIn ? 'Erledigt' : 'Nur für dich'}</span></div>
     ${S.checkedIn ? `<div class="done-note">${I.checkC}<div><b>Gespeichert. ${S.streak} ${S.streak === 1 ? 'Woche' : 'Wochen'} mit Check-in</b><div class="small muted">Nur du siehst dein Tagebuch. Eine schlechte Woche zählt genauso.</div></div></div>
-      ${S.shared ? '<p class="small muted">In der Crew geteilt, ohne deine Notizen.</p>' : `<button class="btn" style="background:var(--surface-2);color:var(--fg)" data-a="share">Bewusst in der Crew teilen</button>`}` : `
+      <button class="btn" style="background:var(--surface-2);color:var(--fg)" data-a="compose" data-v="erfahrung">Etwas aus deiner Woche als Erfahrung teilen</button>` : `
     <p class="disp" style="font-size:24px">Wie stark waren deine Schmerzen diese Woche?</p>
     <div class="mood">${[1, 2, 3, 4, 5].map(n => `<button aria-pressed="${S.d.pain === n}" data-a="pain" data-v="${n}" aria-label="Schmerz ${n} von 5">${n}</button>`).join('')}</div>
     <div class="row between small muted"><span>kaum</span><span>stark</span></div>
@@ -621,10 +619,10 @@ function home() {
 }
 
 /* Crew */
-const TYPES = { frage: 'Frage', meilenstein: 'Meilenstein', erfahrung: 'Erfahrung', checkin: 'Check-in' };
+const TYPES = { frage: 'Frage', erfahrung: 'Erfahrung', meilenstein: 'Meilenstein' };
 function typeBadge(x) {
   if (x.type === 'frage') { const solved = x.replies.some(r => r.helpful); return `<span class="badge ${solved ? 't-ok' : 't-open'}">Frage · ${solved ? 'beantwortet' : 'offen'}</span>`; }
-  const cls = { meilenstein: 'b-sun', erfahrung: 't-exp', checkin: 'b-week' }[x.type];
+  const cls = { meilenstein: 'b-sun', erfahrung: 't-exp' }[x.type];
   return `<span class="badge ${cls}">${TYPES[x.type]}</span>`;
 }
 function crew() {
@@ -651,23 +649,33 @@ function crew() {
   </article>`;
   }).join('');
   const mentors = Object.keys(M).filter(id => M[id].role && (S.room !== 'inj' || M[id].inj.includes(ik)));
+  const inRoom = id => S.room === 'alle' || (S.room === 'inj' ? M[id].inj === ik : M[id].sport === S.sport);
+  const buddies = [...S.buddies, ...S.pending].filter(id => M[id] && !M[id].role && inRoom(id));
+  const sug = suggestions().filter(id => inRoom(id) && !S.pending.has(id)).slice(0, 2);
   const ph = { frage: 'Was möchtest du wissen?', meilenstein: 'Welchen Meilenstein hast du geschafft?', erfahrung: 'Was hast du erlebt, das anderen hilft?' }[S.ctype];
+  const roomName = S.room === 'inj' ? ik : S.room === 'sport' ? esc(S.sport) : 'Alle';
   return `
   <div class="g-head"><span class="eyebrow">Deine Crew</span>
-    <h1 class="disp">${S.room === 'inj' ? ik : S.room === 'sport' ? esc(S.sport) : 'Alle'}</h1>
+    <h1 class="disp">${roomName}</h1>
     <div class="meta"><span>${S.room === 'alle' ? '412' : S.room === 'inj' ? '128' : '57'} Mitglieder</span><span>·</span><span class="live">14 online</span><span>·</span><span>${mentors.length} Mentor*innen</span></div></div>
-  <div class="seg2" role="group" aria-label="Raum">${rooms.map(r => `<button aria-pressed="${S.room === r[0]}" data-a="room" data-v="${r[0]}">${esc(r[1])}</button>`).join('')}</div>
-  <div class="stories" aria-label="Mentor*innen">
-    ${mentors.map(id => `<button class="st" data-a="member" data-v="${id}"><span class="rg ${S.following.has(id) ? '' : 'seen'}">${av(M[id].av, M[id].c)}</span>${first(id)}<span class="tag">${M[id].role}</span></button>`).join('')}
-  </div>
   <form class="composebox card" id="compose">
-    <div class="row" style="gap:6px;flex-wrap:wrap">${Object.keys(TYPES).filter(t => t !== 'checkin').map(t => `<button type="button" class="chip sm ${S.ctype === t ? 'on' : ''}" aria-pressed="${S.ctype === t}" data-a="ctype" data-v="${t}">${TYPES[t]}</button>`).join('')}</div>
+    <span class="eyebrow">Frag deine Crew</span>
+    <div class="row" style="gap:6px;flex-wrap:wrap">${Object.keys(TYPES).map(t => `<button type="button" class="chip sm ${S.ctype === t ? 'on' : ''}" aria-pressed="${S.ctype === t}" data-a="ctype" data-v="${t}">${TYPES[t]}</button>`).join('')}</div>
     ${S.ctype === 'frage' ? `<div class="hint">${I.info}<span>${HINT}</span></div>` : ''}
     <div class="compose">${av('SK', 'c1', 'sm')}<label for="msg" style="position:absolute;left:-9999px">Beitrag schreiben</label>
     <textarea id="msg" placeholder="${ph}"></textarea><button class="send" type="submit" aria-label="Posten">${I.send}</button></div>
   </form>
-  <div class="chips"><button class="chip" style="${S.near ? '' : 'background:var(--accent-soft);color:var(--accent)'}" aria-pressed="${S.near}" data-a="near">Deine Woche: W${Math.max(0, S.week - 2)} bis W${S.week + 2}</button>
-    ${[['alle', 'Alle'], ['frage', 'Fragen'], ['meilenstein', 'Meilensteine'], ['erfahrung', 'Erfahrungen'], ['checkin', 'Check-ins']].map(c => `<button class="chip" aria-pressed="${S.ptype === c[0]}" data-a="ptype" data-v="${c[0]}">${c[1]}</button>`).join('')}</div>
+  <div class="seg2" role="group" aria-label="Raum">${rooms.map(r => `<button aria-pressed="${S.room === r[0]}" data-a="room" data-v="${r[0]}">${esc(r[1])}</button>`).join('')}</div>
+  <div class="card">
+    <div class="gtitle"><b>Deine Reha-Buddies</b><span class="legend">${roomName}</span></div>
+    ${buddies.length ? `<div class="plist">${buddies.map(id => `<div class="row between">${prow(id)}${buddyBtn(id)}</div>`).join('')}</div>` : '<p class="small muted">Noch keine Buddies in diesem Raum.</p>'}
+    ${sug.length && S.publicDetails ? `<span class="eyebrow" style="margin-top:4px">Vorschläge</span><div class="plist">${sug.map(id => `<div class="row between">${prow(id, why(id))}${buddyBtn(id)}</div>`).join('')}</div>` : ''}
+  </div>
+  <div class="gtitle" style="margin-top:6px"><b class="disp" style="font-size:24px">Crew-Forum</b><span class="legend">${roomName}</span></div>
+  ${mentors.length ? `<div class="row" style="gap:8px;flex-wrap:wrap"><span class="small muted">Hier antworten:</span>${mentors.map(id => `<button class="chip sm" data-a="member" data-v="${id}">${first(id)} · ${M[id].role}</button>`).join('')}</div>` : ''}
+  <div class="chips"><button class="chip" style="${S.near ? '' : 'background:var(--accent-soft);color:var(--accent)'}" aria-pressed="${S.near}" data-a="near" title="Reha-Woche W${Math.max(0, S.week - 2)} bis W${S.week + 2}">Im selben Abschnitt</button>
+    ${[['alle', 'Alle'], ['frage', 'Fragen'], ['erfahrung', 'Erfahrungen'], ['meilenstein', 'Meilensteine']].map(c => `<button class="chip" aria-pressed="${S.ptype === c[0]}" data-a="ptype" data-v="${c[0]}">${c[1]}</button>`).join('')}</div>
+  ${S.near ? `<p class="small muted" style="margin-top:-4px">Beiträge von Leuten in Reha-Woche ${Math.max(0, S.week - 2)} bis ${S.week + 2}, wie du gerade.</p>` : ''}
   ${posts || `<div class="card"><b>Noch nichts hier</b><p class="small muted">Stell die erste Frage in diesem Raum.</p></div>`}`;
 }
 
@@ -843,15 +851,11 @@ app.addEventListener('click', e => {
   else if (a === 'unmember') { S.member = null; render(); }
   else if (a === 'finish') { S.screen = 'app'; S.tab = 'home'; render(); }
   else if (a === 'tab') { S.tab = v; S.member = null; S.view = null; render(); }
-  else if (a === 'compose') { S.tab = 'crew'; S.member = null; S.view = null; S.ctype = 'frage'; render(); const m = document.getElementById('msg'); if (m) m.focus(); }
+  else if (a === 'compose') { S.tab = 'crew'; S.member = null; S.view = null; S.ctype = v || 'frage'; render(); const m = document.getElementById('msg'); if (m) m.focus(); }
   else if (a === 'pain') { S.d.pain = +v; render(true); }
   else if (a === 'adh') { S.d.adh = v; render(true); }
   else if (a === 'checkin') { S.checkedIn = true; S.streak++; flash('Im Tagebuch gespeichert. Nur du siehst das.'); }
-  else if (a === 'share') {
-    S.shared = true;
-    S.posts.unshift({ id: 'c' + Date.now(), type: 'checkin', who: 'Sara K.', av: 'SK', inj: injKey(), sport: S.sport, week: S.week, since: S.since, time: 'gerade eben', text: `Mein Check-in diese Woche, bewusst geteilt: Übungen ${S.d.adh}, Schmerz ${S.d.pain} von 5.`, r: { stark: 0, kenn: 0, danke: 0 }, mine: null, replies: [] });
-    flash('In der Crew geteilt. Deine Notizen bleiben privat.');
-  }
+
   else if (a === 'msdone') {
     const m = S.ms[+v]; m.done = !m.done; S.msTouched = true;
     if (m.done && S.screen === 'app') { S.offer = m.t; flash(`Meilenstein «${m.t}» geschafft. Badge freigeschaltet!`); } else render(true);
