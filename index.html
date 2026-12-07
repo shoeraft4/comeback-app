@@ -283,7 +283,7 @@ h1, h2, h3 { text-wrap: balance; }
 .setrow { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
 .setrow label { font-weight: 600; font-size: 14px; }
 .setrow small { display: block; font-weight: 500; color: var(--muted); font-size: 12.5px; }
-.stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
 .hero-badge { align-self: flex-start; position: relative; background: rgba(255,255,255,.22); color: #fff; }
 .backlink { display: inline-flex; align-items: center; gap: 4px; font-weight: 700; font-size: 14px; align-self: flex-start; }
 .backlink svg { width: 18px; height: 18px; }
@@ -392,7 +392,7 @@ const S = {
   goal: 'Erstes Spiel', cw: 38, ms: [], msTouched: false,
   tab: 'home', view: null, member: null, toast: '',
   d: { pain: null, note: '', adh: null }, checkedIn: false, shared: false, streak: 0, karma: 2, offer: null,
-  room: 'inj', ptype: 'alle', near: false, ctype: 'frage', buddiesOpen: true,
+  room: 'alle', ptype: 'alle', near: false, ctype: 'frage', buddiesOpen: true,
   filter: 'Alle', saved: new Set(['v2']), poll: null,
   rulesOk: false, consent: false, publicDetails: true,
   buddies: new Set(), pending: new Set(), following: new Set(['LB']),
@@ -632,7 +632,7 @@ function typeBadge(x) {
 }
 function crew() {
   const ik = injKey();
-  const rooms = [['inj', ik], ['sport', S.sport], ['alle', 'Alle']];
+  const rooms = [['alle', 'Alle'], ['inj', ik], ['sport', S.sport]];
   const R = [['stark', 'Stark', I.flame], ['kenn', 'Kenn ich', I.chat], ['danke', 'Danke', I.heart]];
   const list = S.posts.filter(x => S.room === 'alle' || (S.room === 'inj' ? x.inj === ik : x.sport === S.sport))
     .filter(x => S.ptype === 'alle' || x.type === S.ptype)
@@ -732,9 +732,7 @@ function profil() {
     ${S.comeback ? '' : '<button class="btn dark" data-a="cbopen">Comeback erreicht?</button>'}</div>
   <div class="card"><div class="row between"><span class="eyebrow">Mein Comeback-Plan</span><span class="small muted">nur für dich</span></div>${planEditor()}</div>
   <div class="card"><div class="row between"><span class="eyebrow">Badges und Karma</span><span class="small muted">sehen alle Mitglieder</span></div>
-    <div class="stats"><div class="bdg"><span class="n">${S.karma}</span>Karma</div><div class="bdg"><span class="n">${doneMs.length}</span>Meilensteine</div><div class="bdg"><span class="n">${S.buddies.size}</span>Buddies</div></div>
-    <div class="badges">${S.ms.slice(0, 5).map(m => `<div class="bdg ${m.done ? '' : 'locked'}"><span class="n">W${m.w}</span>${esc(m.t)}</div>`).join('')}
-      <div class="bdg ${S.comeback ? '' : 'locked'}"><span class="n">★</span>Comeback</div></div>
+    <div class="stats"><div class="bdg"><span class="n">${S.karma}</span>Karma</div><div class="bdg"><span class="n">${doneMs.length}</span>Meilen&shy;steine</div><div class="bdg"><span class="n">${S.buddies.size}</span>Buddies</div><div class="bdg ${S.comeback ? '' : 'locked'}"><span class="n">★</span>Comeback</div></div>
     <p class="small muted">Karma gibt es nur für «Hat geholfen» und «Danke». Keine Rangliste.</p></div>
   <div class="card"><span class="eyebrow">Deine Verbindungen</span>
     <div class="gtitle"><b>Reha-Buddies</b><span class="legend">gegenseitig</span></div>
@@ -751,9 +749,9 @@ function profil() {
     <div class="setrow"><label for="pub">Verletzung und Reha-Woche zeigen<small>Wirkt auf dein Profil, deine Beiträge und Buddy-Vorschläge.</small></label>
     <input type="checkbox" class="toggle" id="pub" ${S.publicDetails ? 'checked' : ''} data-a="pub"></div>
     <p class="small muted">Gesundheitsdaten nur mit deiner ausdrücklichen Einwilligung (revDSG). Dein Tagebuch sieht niemand ausser dir. Kein Echtname nötig.</p>
-    <div class="soonc" style="display:flex;flex-direction:column;gap:8px">
-      <div class="row between"><b class="small">Tagebuch herunterladen</b>${soonTag}</div>
-      <div class="row between"><b class="small">Alle Daten löschen</b>${soonTag}</div></div></div>
+    <div class="plist">
+      <button class="prow" data-a="toast" data-msg="Tagebuch wird heruntergeladen (Prototyp)"><span class="grow"><b>Tagebuch herunterladen</b><span>Alle Einträge als PDF, nur für dich</span></span><span class="muted" aria-hidden="true">›</span></button>
+      <button class="prow" data-a="toast" data-msg="Konto wird gelöscht (Prototyp)"><span class="grow"><b style="color:var(--danger, #c0392b)">Konto löschen</b><span>Löscht dein Konto und alle deine Daten, inklusive Tagebuch</span></span><span class="muted" aria-hidden="true">›</span></button></div></div>
   <button class="btn dark" data-a="restart">Onboarding neu starten</button>`;
 }
 
@@ -771,7 +769,7 @@ function comebackView() {
     <p class="small muted">Keine wöchentlichen Check-ins mehr. Du bleibst in deiner Crew.</p>
     <button class="btn" style="background:var(--surface-2);color:var(--fg)" data-a="cb" data-v="time">Ich brauche noch Zeit</button>
     <p class="small muted">Verschiebt dein Wunschdatum um 4 Wochen. Kein Problem, jedes Comeback hat sein Tempo.</p></div>
-  <div class="card soonc"><div class="row between"><b>Tagebuch herunterladen</b>${soonTag}</div>
+  <div class="card"><button class="prow" data-a="toast" data-msg="Tagebuch wird heruntergeladen (Prototyp)"><span class="grow"><b>Tagebuch herunterladen</b><span>Alle Einträge als PDF, nur für dich</span></span><span class="muted" aria-hidden="true">›</span></button>
     <p class="small muted">Du kannst dein Ziel jederzeit ändern, zum Beispiel auf «schmerzfrei im Alltag» oder eine neue Sportart.</p></div>`;
 }
 
@@ -902,7 +900,7 @@ app.addEventListener('click', e => {
   else if (a === 'restart') {
     Object.assign(S, { screen: 'onboard', step: 0, tab: 'home', member: null, view: null, rulesOk: false, consent: false, publicDetails: true, msTouched: false,
       d: { pain: null, note: '', adh: null }, checkedIn: false, shared: false, offer: null, comeback: false, stay: false, mentorApplied: false,
-      room: 'inj', ptype: 'alle', near: false, ctype: 'frage', buddies: new Set(), pending: new Set() });
+      room: 'alle', ptype: 'alle', near: false, ctype: 'frage', buddies: new Set(), pending: new Set() });
     applyTemplate(); render();
   }
 });
