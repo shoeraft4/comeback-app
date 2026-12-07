@@ -423,13 +423,13 @@ const S = {
   ]
 };
 const VIDEOS = [
-  { id: 'v1', title: 'Was mir durchs Reha-Loch geholfen hat', by: 'Luca B.', av: 'LB', c: 'c1', mentor: true, dur: '2:40', wm: 'W8', g: 'g-a' },
-  { id: 'v2', title: 'Übungen im Alltag: meine Routine', by: 'Anna S.', av: 'AS', c: 'c4', mentor: true, dur: '3:15', wm: 'W10', g: 'g-b' },
-  { id: 'v3', title: 'In Woche 9 wollte ich aufhören', by: 'Anna S.', av: 'AS', c: 'c4', mentor: true, dur: '6:02', wm: 'W40', g: 'g-f', story: true },
-  { id: 'v4', title: 'Mein Warm-up seit dem Comeback', by: 'Anna S.', av: 'AS', c: 'c4', mentor: true, dur: '4:30', wm: 'FIT', g: 'g-c', prevention: true },
-  { id: 'v5', title: 'Erster Lauf: worauf ich geachtet habe', by: 'Mia K.', av: 'MK', c: 'c5', mentor: true, dur: '2:05', wm: 'W10', g: 'g-d' },
-  { id: 'v6', title: 'Wir waren bei Lucas erstem Spiel', by: 'Comeback-Team', av: 'CT', c: 'c2', editorial: true, dur: '1:50', wm: 'SPIEL', g: 'g-e' },
-  { id: 'v7', title: 'Zurück im Team: was ich anders mache', by: 'Mia K.', av: 'MK', c: 'c5', mentor: true, dur: '3:48', wm: 'W20', g: 'g-d', prevention: true }
+  { id: 'v1', cat: 'kopf', title: 'Was mir durchs Reha-Loch geholfen hat', by: 'Luca B.', av: 'LB', c: 'c1', mentor: true, dur: '2:40', wm: 'W8', g: 'g-a' },
+  { id: 'v2', cat: 'koerper', title: 'Übungen im Alltag: meine Routine', by: 'Anna S.', av: 'AS', c: 'c4', mentor: true, dur: '3:15', wm: 'W10', g: 'g-b' },
+  { id: 'v3', cat: 'kopf', title: 'In Woche 9 wollte ich aufhören', by: 'Anna S.', av: 'AS', c: 'c4', mentor: true, dur: '6:02', wm: 'W40', g: 'g-f', story: true },
+  { id: 'v4', cat: 'koerper', title: 'Mein Warm-up seit dem Comeback', by: 'Anna S.', av: 'AS', c: 'c4', mentor: true, dur: '4:30', wm: 'FIT', g: 'g-c', prevention: true },
+  { id: 'v5', cat: 'koerper', title: 'Erster Lauf: worauf ich geachtet habe', by: 'Mia K.', av: 'MK', c: 'c5', mentor: true, dur: '2:05', wm: 'W10', g: 'g-d' },
+  { id: 'v6', cat: 'kopf', title: 'Wir waren bei Lucas erstem Spiel', by: 'Comeback-Team', av: 'CT', c: 'c2', editorial: true, dur: '1:50', wm: 'SPIEL', g: 'g-e' },
+  { id: 'v7', cat: 'kopf', title: 'Zurück im Team: was ich anders mache', by: 'Mia K.', av: 'MK', c: 'c5', mentor: true, dur: '3:48', wm: 'W20', g: 'g-d', prevention: true }
 ];
 
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -689,9 +689,9 @@ function crew() {
 
 /* Stories */
 function stories() {
-  const filters = ['Alle', 'Prävention', 'Gespeichert'];
+  const filters = ['Alle', 'Kopf', 'Körper', 'Gespeichert'];
   const feat = VIDEOS.find(v => v.story);
-  const list = VIDEOS.filter(v => !v.story).filter(v => S.filter === 'Prävention' ? v.prevention : S.filter === 'Gespeichert' ? S.saved.has(v.id) : true);
+  const list = VIDEOS.filter(v => !v.story).filter(v => S.filter === 'Kopf' ? v.cat === 'kopf' : S.filter === 'Körper' ? v.cat === 'koerper' : S.filter === 'Gespeichert' ? S.saved.has(v.id) : true);
   const reel = v => `<button class="reel" data-a="toast" data-msg="Video wird abgespielt (Prototyp)" aria-label="${esc(v.title)} abspielen">
       <span class="bgw ${v.g}"></span>
       <div class="row between"><span class="wm disp">${v.wm}</span><span class="dur">${v.dur}</span></div>
