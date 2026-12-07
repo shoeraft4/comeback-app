@@ -164,6 +164,9 @@ h1, h2, h3 { text-wrap: balance; }
 
 .compose { display: flex; gap: 8px; align-items: center; background: var(--surface); border-radius: 18px; padding: 8px 8px 8px 10px; }
 .compose textarea { flex: 1; min-width: 0; resize: none; border: 0; background: transparent; color: var(--fg); font: inherit; height: 38px; padding: 9px 4px; }
+.composebox .compose { align-items: flex-end; }
+.composebox .compose textarea { height: auto; min-height: 64px; line-height: 1.35; padding: 6px 4px; }
+.cnote { font-size: 12px; color: var(--muted); line-height: 1.4; margin: 0; }
 .compose textarea:focus { outline: none; }
 .compose .send { width: 38px; height: 38px; border-radius: 50%; background: var(--accent); color: var(--accent-ink); display: grid; place-items: center; flex: none; }
 .compose .send svg { width: 18px; height: 18px; }
@@ -384,11 +387,11 @@ const RULES = [
 const HINT = 'Bei akuten Beschwerden nicht warten: Ärztin oder Physio kontaktieren.';
 
 const S = {
-  screen: 'onboard', step: 0, injury: 'Kreuzband (ACL)', sport: 'Handball', level: 'Aktiv im Breitensport', since: 'OP', week: 8,
+  screen: 'onboard', step: 0, injury: 'Kreuzband (ACL)', sport: 'Handball', level: 'Aktiv im Breitensport', since: 'OP', week: 8, start: new Date(Date.now() - 58 * 864e5).toISOString().slice(0, 10),
   goal: 'Erstes Spiel', cw: 38, ms: [], msTouched: false,
   tab: 'home', view: null, member: null, toast: '',
   d: { pain: null, note: '', adh: null }, checkedIn: false, shared: false, streak: 0, karma: 2, offer: null,
-  room: 'inj', ptype: 'alle', near: false, ctype: 'frage',
+  room: 'inj', ptype: 'alle', near: false, ctype: 'frage', buddiesOpen: true,
   filter: 'Alle', saved: new Set(['v2']), poll: null,
   rulesOk: false, consent: false, publicDetails: true,
   buddies: new Set(), pending: new Set(), following: new Set(['LB']),
@@ -432,7 +435,11 @@ const injKey = () => S.injury.startsWith('Kreuz') ? 'Kreuzband' : 'Meniskus';
 const sinceTxt = s => s === 'OP' ? 'seit OP' : 'seit Verletzung';
 const weekBadge = (w, s) => { const n = Math.abs(w - S.week) <= 2; return `<span class="badge b-wk ${n ? 'near' : ''}" title="${n ? 'Ähnliche Reha-Woche wie du' : ''}">W${w} · ${s === 'OP' ? 'OP' : 'ohne OP'}</span>`; };
 const DAY = 864e5;
-const dateAt = w => new Date(Date.now() + (w - S.week) * 7 * DAY).toLocaleDateString('de-CH', { day: 'numeric', month: 'long', year: 'numeric' });
+const startMs = () => new Date(S.start + 'T00:00:00').getTime();
+const daysSince = () => Math.max(0, Math.floor((Date.now() - startMs()) / DAY));
+const dateAt = w => new Date(startMs() + w * 7 * DAY).toLocaleDateString('de-CH', { day: 'numeric', month: 'long', year: 'numeric' });
+const todayIso = () => new Date().toISOString().slice(0, 10);
+const minIso = () => new Date(Date.now() - 365 * DAY).toISOString().slice(0, 10);
 const first = id => M[id] ? M[id].name.split(' ')[0] : 'Sara';
 const av = (t, c, cls = '') => `<div class="av ${c} ${cls}">${t}</div>`;
 const pav = (id, cls = '') => M[id] ? `<button class="avbtn" data-a="member" data-v="${id}" aria-label="Profil von ${M[id].name}">${av(M[id].av, M[id].c, cls)}</button>` : av(id, id === 'SK' ? 'c1' : 'c2', cls);
@@ -512,11 +519,9 @@ function onboarding() {
       <p class="small muted">Zum Start: Knieverletzungen. Weitere folgen.</p>
       <span class="eyebrow">Wo stehst du gerade?</span>
       <div class="seg2" role="group" aria-label="Woche zählen ab">${[['OP', 'Seit OP'], ['V', 'Seit Verletzung, ohne OP']].map(o => `<button aria-pressed="${S.since === o[0]}" data-a="since" data-v="${o[0]}">${o[1]}</button>`).join('')}</div>
-      <div class="card"><span class="eyebrow">Wochen ${sinceTxt(S.since)}</span>
-      <div class="bigval disp" id="wkval">${S.week}</div>
-      <label for="wk" class="small muted">Woche einstellen</label>
-      <input class="range" id="wk" type="range" min="0" max="52" value="${S.week}">
-      <p class="small muted" id="wkdate">${S.since === 'OP' ? 'OP' : 'Verletzung'} am ${dateAt(0)}</p></div>
+      <div class="card"><label for="startdate" class="eyebrow">Datum ${S.since === 'OP' ? 'der OP' : 'der Verletzung'}</label>
+      <input class="inp" id="startdate" type="date" min="${minIso()}" max="${todayIso()}" value="${S.start}">
+      <p class="small muted" id="wkval">Du bist in <b>Woche ${S.week}</b> ${sinceTxt(S.since)} (Tag ${daysSince()}).</p></div>
       <p class="small muted">Die Woche zeigen wir als Badge an deinen Beiträgen, damit du Leute in derselben Reha-Woche findest. Du kannst das gleich abschalten.</p>
       <div class="foot"><button class="btn" data-a="next">Weiter</button></div>`;
   } else if (st === 2) {
@@ -584,7 +589,7 @@ function home() {
   <section class="hero" aria-label="Dein Fortschritt">
     <div style="display:flex;flex-direction:column;gap:6px;position:relative"><span class="eyebrow">Dein Comeback</span>
       <div class="disp big"><small>W</small>${w}</div>
-      <span class="sub">Tag ${w * 7 + 2} · ${injKey()} · ${S.since === 'OP' ? 'seit OP' : 'ohne OP'}</span></div>
+      <span class="sub">Tag ${daysSince()} · ${injKey()} · ${S.since === 'OP' ? 'seit OP' : 'ohne OP'}</span></div>
     ${nx ? bar(nx.t, `Woche ${nx.w}`, npct) : ''}
     ${bar('Comeback', `${esc(S.goal)} · ${dateAt(S.cw)}`, S.comeback ? 1 : cpct)}
   </section>
@@ -661,19 +666,18 @@ function crew() {
   <form class="composebox card" id="compose">
     <span class="eyebrow">Frag deine Crew</span>
     <div class="row" style="gap:6px;flex-wrap:wrap">${Object.keys(TYPES).map(t => `<button type="button" class="chip sm ${S.ctype === t ? 'on' : ''}" aria-pressed="${S.ctype === t}" data-a="ctype" data-v="${t}">${TYPES[t]}</button>`).join('')}</div>
-    ${S.ctype === 'frage' ? `<div class="hint">${I.info}<span>${HINT}</span></div>` : ''}
     <div class="compose">${av('SK', 'c1', 'sm')}<label for="msg" style="position:absolute;left:-9999px">Beitrag schreiben</label>
-    <textarea id="msg" placeholder="${ph}"></textarea><button class="send" type="submit" aria-label="Posten">${I.send}</button></div>
+    <textarea id="msg" rows="3" placeholder="${ph}"></textarea><button class="send" type="submit" aria-label="Posten">${I.send}</button></div>
+    <p class="cnote">Erfahrungen teilen, keine Diagnosen. ${HINT}</p>
   </form>
   <div class="seg2" role="group" aria-label="Raum">${rooms.map(r => `<button aria-pressed="${S.room === r[0]}" data-a="room" data-v="${r[0]}">${esc(r[1])}</button>`).join('')}</div>
   <div class="card">
-    <div class="gtitle"><b>Deine Reha-Buddies</b><span class="legend">${roomName}</span></div>
-    ${buddies.length ? `<div class="plist">${buddies.map(id => `<div class="row between">${prow(id)}${buddyBtn(id)}</div>`).join('')}</div>` : '<p class="small muted">Noch keine Buddies in diesem Raum.</p>'}
-    ${sug.length && S.publicDetails ? `<span class="eyebrow" style="margin-top:4px">Vorschläge</span><div class="plist">${sug.map(id => `<div class="row between">${prow(id, why(id))}${buddyBtn(id)}</div>`).join('')}</div>` : ''}
+    <button class="row between" style="width:100%;text-align:left" data-a="buddytoggle" aria-expanded="${S.buddiesOpen}"><span class="gtitle"><b>Deine Reha-Buddies</b><span class="legend">${roomName}</span>${S.buddiesOpen ? '' : `<span class="small muted">${buddies.length} ${buddies.length === 1 ? 'Buddy' : 'Buddies'}</span>`}</span><span class="muted" aria-hidden="true" style="font-size:18px;transform:rotate(${S.buddiesOpen ? 90 : 0}deg)">›</span></button>
+    ${S.buddiesOpen ? `${buddies.length ? `<div class="plist">${buddies.map(id => `<div class="row between">${prow(id)}${buddyBtn(id)}</div>`).join('')}</div>` : '<p class="small muted">Noch keine Buddies in diesem Raum.</p>'}
+    ${sug.length && S.publicDetails ? `<span class="eyebrow" style="margin-top:4px">Vorschläge</span><div class="plist">${sug.map(id => `<div class="row between">${prow(id, why(id))}${buddyBtn(id)}</div>`).join('')}</div>` : ''}` : ''}
   </div>
   <div class="gtitle" style="margin-top:6px"><b class="disp" style="font-size:24px">Crew-Forum</b><span class="legend">${roomName}</span></div>
-  ${mentors.length ? `<div class="row" style="gap:8px;flex-wrap:wrap"><span class="small muted">Hier antworten:</span>${mentors.map(id => `<button class="chip sm" data-a="member" data-v="${id}">${first(id)} · ${M[id].role}</button>`).join('')}</div>` : ''}
-  <div class="chips"><button class="chip" style="${S.near ? '' : 'background:var(--accent-soft);color:var(--accent)'}" aria-pressed="${S.near}" data-a="near" title="Reha-Woche W${Math.max(0, S.week - 2)} bis W${S.week + 2}">Im selben Abschnitt</button>
+  <div class="chips"><button class="chip" style="${S.near ? '' : 'background:var(--accent-soft);color:var(--accent)'}" aria-pressed="${S.near}" data-a="near" title="Reha-Woche W${Math.max(0, S.week - 2)} bis W${S.week + 2}">In derselben Reha-Phase</button>
     ${[['alle', 'Alle'], ['frage', 'Fragen'], ['erfahrung', 'Erfahrungen'], ['meilenstein', 'Meilensteine']].map(c => `<button class="chip" aria-pressed="${S.ptype === c[0]}" data-a="ptype" data-v="${c[0]}">${c[1]}</button>`).join('')}</div>
   ${S.near ? `<p class="small muted" style="margin-top:-4px">Beiträge von Leuten in Reha-Woche ${Math.max(0, S.week - 2)} bis ${S.week + 2}, wie du gerade.</p>` : ''}
   ${posts || `<div class="card"><b>Noch nichts hier</b><p class="small muted">Stell die erste Frage in diesem Raum.</p></div>`}`;
@@ -825,11 +829,12 @@ function render(keep) {
   const n = document.getElementById('scroll') || app.querySelector('.ob'); if (n && keep) n.scrollTop = top;
 }
 
+app.addEventListener('change', e => { if (e.target.id === 'startdate') e.target.dispatchEvent(new Event('input', { bubbles: true })); });
 app.addEventListener('input', e => {
   const t = e.target, k = t.dataset.k;
   if (k === 'goal') { S.goal = t.value; S.msTouched = true; }
   else if (k === 'note') S.d.note = t.value;
-  else if (t.id === 'wk') { S.week = +t.value; document.getElementById('wkval').textContent = S.week; document.getElementById('wkdate').textContent = `${S.since === 'OP' ? 'OP' : 'Verletzung'} am ${dateAt(0)}`; }
+  else if (t.id === 'startdate' && t.value) { S.start = t.value > todayIso() ? todayIso() : t.value; S.week = Math.floor(daysSince() / 7); document.getElementById('wkval').innerHTML = `Du bist in <b>Woche ${S.week}</b> ${sinceTxt(S.since)} (Tag ${daysSince()}).`; }
 });
 
 app.addEventListener('click', e => {
@@ -850,8 +855,9 @@ app.addEventListener('click', e => {
   else if (a === 'member') { S.member = v; render(); }
   else if (a === 'unmember') { S.member = null; render(); }
   else if (a === 'finish') { S.screen = 'app'; S.tab = 'home'; render(); }
-  else if (a === 'tab') { S.tab = v; S.member = null; S.view = null; render(); }
-  else if (a === 'compose') { S.tab = 'crew'; S.member = null; S.view = null; S.ctype = v || 'frage'; render(); const m = document.getElementById('msg'); if (m) m.focus(); }
+  else if (a === 'tab') { S.tab = v; S.member = null; S.view = null; if (v === 'crew') S.buddiesOpen = true; render(); }
+  else if (a === 'buddytoggle') { S.buddiesOpen = !S.buddiesOpen; render(true); }
+  else if (a === 'compose') { S.tab = 'crew'; S.member = null; S.view = null; S.buddiesOpen = true; S.ctype = v || 'frage'; render(); const m = document.getElementById('msg'); if (m) m.focus(); }
   else if (a === 'pain') { S.d.pain = +v; render(true); }
   else if (a === 'adh') { S.d.adh = v; render(true); }
   else if (a === 'checkin') { S.checkedIn = true; S.streak++; flash('Im Tagebuch gespeichert. Nur du siehst das.'); }
