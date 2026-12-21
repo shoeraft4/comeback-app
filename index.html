@@ -782,7 +782,7 @@ function home() {
   const qs = S.saraMentor ? openQs() : [];
   const mentorCard = S.saraMentor ? `<div class="card mentor-card"><span class="eyebrow">Du bist jetzt Mentorin</span>
     <p class="disp" style="font-size:26px">${qs.length ? `${qs.length} offene ${qs.length === 1 ? 'Frage' : 'Fragen'} in Kreuzband` : 'Alle Fragen beantwortet'}</p>
-    ${qs.slice(0, 2).map(q => `<button class="qrow" data-a="answer" data-v="${q.id}">${av(q.av, M[q.av] ? M[q.av].c : AVC[q.av] || 'c2', 'sm')}<span class="grow"><b>${esc(q.who)}, W${q.week}</b><p>${esc(q.text)}</p></span></button>`).join('')}
+    ${qs.slice(0, 2).map(q => `<button class="qrow" data-a="answer" data-v="${q.id}">${av(q.av === 'SK' ? myIni() : q.av, M[q.av] ? M[q.av].c : AVC[q.av] || 'c2', 'sm')}<span class="grow"><b>${esc(q.av === 'SK' ? myName() : q.who)}, W${q.week}</b><p>${esc(q.text)}</p></span></button>`).join('')}
     ${GUARDS.map(g => `<div class="guard">${I.checkC}<div><b>${g[0]}</b><span>${g[1]}</span></div></div>`).join('')}</div>` : '';
   const myInjs = injList(), crewQs = S.posts.filter(p => p.type === 'frage' && myInjs.includes(p.inj));
   const review = S.notif.crew && !S.stay ? `<div class="card"><div class="row between"><span class="eyebrow">Dein Wochenrückblick · ${esc(injLabel())}</span><span class="small muted">jeden Montag</span></div>
@@ -1151,8 +1151,8 @@ function lucaHome() {
   <section class="hero" style="gap:8px"><span class="eyebrow">Deine Crew braucht dich</span>
     <div class="disp" style="font-size:40px">${qs.length ? `${qs.length} offene ${qs.length === 1 ? 'Frage' : 'Fragen'} in Kreuzband` : 'Alle Fragen beantwortet'}</div>
     <span class="sub">Karma ${M.LB.karma} · ${S.helped}× «Hat geholfen»</span></section>
-  ${qs.length ? `<div class="plist">${qs.map(q => `<button class="qrow" data-a="answer" data-v="${q.id}">${av(q.av, M[q.av] ? M[q.av].c : AVC[q.av] || 'c2', 'sm')}<span class="grow">
-    <span class="row between"><b>${esc(q.who)}, W${q.week}</b><span class="badge ${waitTxt(q) === 'neu' ? 't-ok' : overdue(q) ? 'b-sun' : 'b-week'}">${overdue(q) ? 'wartet ' : ''}${waitTxt(q)}</span></span>
+  ${qs.length ? `<div class="plist">${qs.map(q => `<button class="qrow" data-a="answer" data-v="${q.id}">${av(q.av === 'SK' ? myIni() : q.av, M[q.av] ? M[q.av].c : AVC[q.av] || 'c2', 'sm')}<span class="grow">
+    <span class="row between"><b>${esc(q.av === 'SK' ? myName() : q.who)}, W${q.week}</b><span class="badge ${waitTxt(q) === 'neu' ? 't-ok' : overdue(q) ? 'b-sun' : 'b-week'}">${overdue(q) ? 'wartet ' : ''}${waitTxt(q)}</span></span>
     <p>${esc(q.text)}</p></span></button>`).join('')}</div>` : `<div class="card"><b>Danke, Luca!</b><p class="small muted">Gerade wartet niemand. Wir melden uns, wenn eine Frage ${openHours()} h offen ist.</p></div>`}
   <div class="card"><span class="eyebrow">Deine Leitplanken</span>
     ${GUARDS.map(g => `<div class="guard">${I.checkC}<div><b>${g[0]}</b><span>${g[1]}</span></div></div>`).join('')}</div>
@@ -1177,8 +1177,8 @@ function answerView() {
   if (!q) return lucaHome();
   return `
   <button class="backlink" data-a="unview">${I.back}Zurück</button>
-  <article class="card post"><div class="row">${av(q.av, M[q.av] ? M[q.av].c : AVC[q.av] || 'c2')}<div style="flex:1;min-width:0">
-    <div class="row" style="gap:6px;flex-wrap:wrap"><b>${esc(q.who)}</b><span class="badge b-wk">W${q.week} · ${q.since === 'OP' ? 'OP' : 'ohne OP'}</span></div>
+  <article class="card post"><div class="row">${av(q.av === 'SK' ? myIni() : q.av, M[q.av] ? M[q.av].c : AVC[q.av] || 'c2')}<div style="flex:1;min-width:0">
+    <div class="row" style="gap:6px;flex-wrap:wrap"><b>${esc(q.av === 'SK' ? myName() : q.who)}</b><span class="badge b-wk">W${q.week} · ${q.since === 'OP' ? 'OP' : 'ohne OP'}</span></div>
     <div class="meta"><span class="badge t-open">Frage · offen</span> · ${q.inj} · ${ago(q)}</div></div></div>
     <p>${esc(q.text)}</p></article>
   <form class="card composebox" id="ansform"><span class="eyebrow" style="color:var(--accent)">Deine Antwort als ${S.role === 'luca' ? 'Mentor' : 'Mentorin'}</span>
@@ -1262,7 +1262,7 @@ function reportView() {
   <button class="backlink" data-a="unview">${I.back}Zurück</button>
   <div class="card"><div class="row between"><span class="badge t-open">${esc(r.reason)}</span><span class="small muted">${r.room}, ${r.time}</span></div>
     <span class="small muted">Anonym gemeldet. Die meldende Person bleibt für alle anderen unsichtbar.</span>
-    <span class="eyebrow">Beitrag von ${esc(r.post.who)}, W${r.post.week}, ${r.post.inj}</span>
+    <span class="eyebrow">Beitrag von ${esc(r.post.av === 'SK' ? myName() : r.post.who)}, W${r.post.week}, ${r.post.inj}</span>
     <p style="font-style:italic">«${esc(r.post.text)}»</p></div>
   <div class="card"><span class="eyebrow">Stufe wählen</span>
     <div class="seg2 seg4" role="group" aria-label="Moderationsstufe">${Object.keys(STAGES).map(k => `<button aria-pressed="${st === k}" data-a="stage" data-v="${k}">${k}</button>`).join('')}</div>
