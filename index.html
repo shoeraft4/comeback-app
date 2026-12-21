@@ -1205,7 +1205,14 @@ function lucaProfil() {
     <div class="setrow"><label for="n-fol">Neue Follower*innen<small>Zusammenfassung einmal pro Woche</small></label><input type="checkbox" class="toggle" id="n-fol" data-a="mnotif" data-v="fol" ${S.mnotif.fol ? 'checked' : ''}></div>
     <button class="btn ${S.mpause ? 'dark' : ''}" style="${S.mpause ? '' : 'background:var(--surface-2);color:var(--fg)'}" data-a="mpause">${S.mpause ? 'Pause beenden' : 'Pause als Mentor'}</button>
     <p class="small muted">In dieser Demo erscheinen die Hinweise unter der Glocke, in der App aus dem App Store oder Google Play als Push-Nachricht.</p></div>
+  ${accountCard()}
   ${roleSwitch()}`;
+}
+/* Konto für Mentor*innen und Community Management */
+function accountCard() {
+  return `<div class="card"><span class="eyebrow">Konto</span><div class="plist">
+    ${S.role === 'luca' ? '<button class="prow" data-a="toast" data-msg="Deine Daten werden als Datei vorbereitet (Prototyp)."><span class="grow"><b>Meine Daten herunterladen</b><span>Profil, Antworten und Stories</span></span><span class="muted" aria-hidden="true">›</span></button>' : ''}
+    <button class="prow" data-a="askdelete"><span class="grow"><b>Konto löschen</b><span>${S.role === 'luca' ? 'Profil, Stories und Karma werden gelöscht' : 'Dein Zugang zur Moderation wird beendet'}</span></span><span class="muted" aria-hidden="true">›</span></button></div></div>`;
 }
 function newStory() {
   const st = S.story;
@@ -1284,13 +1291,14 @@ function nadineProfil() {
   return `
   <div class="hero" style="flex-direction:row;align-items:center;gap:14px">${av('NM', 'cn', 'lg')}
     <div style="position:relative"><div class="disp" style="font-size:34px">Nadine M.</div><div class="sub">Community Management · im Auftrag</div></div></div>
-  <div class="card"><span class="eyebrow">Aufgaben</span>
+  <div class="card"><span class="eyebrow">Deine Aufgaben</span>
     <div class="guard">${I.checkC}<div><b>Strategisch</b><span>Ziele und Kennzahlen für Jahr 1, Mentor*innen gewinnen</span></div></div>
     <div class="guard">${I.checkC}<div><b>Operativ</b><span>Begrüssen, moderieren, Feedback bündeln</span></div></div></div>
-  <div class="card"><span class="eyebrow">Was Nadine sieht</span>
+  <div class="card"><span class="eyebrow">Was du siehst</span>
     <p class="small">Meldungen, offene Fragen, neue Mitglieder, Bewerbungen und zusammengefasste Kennzahlen.</p>
-    <span class="eyebrow">Was Nadine nie sieht</span>
+    <span class="eyebrow">Was du nie siehst</span>
     <p class="small">Tagebücher, Pläne und einzelne Check-ins der Mitglieder.</p></div>
+  ${accountCard()}
   ${roleSwitch()}`;
 }
 
@@ -1506,7 +1514,7 @@ app.addEventListener('click', e => {
   else if (a === 'rolemenu') { S.rmenu = true; render(true); }
   else if (a === 'rmclose') { S.rmenu = false; render(true); }
   else if (a === 'askreset') { S.rmenu = false; S.confirm = { title: 'Demo zurücksetzen?', text: 'Alles, was du in der Demo gemacht hast, wird gelöscht: Beiträge, Meldungen, Karma, Buddies, Stories, Plan und Tagebuch. Danach startet die Demo beim Willkommens-Screen.', ok: 'Zurücksetzen', act: 'reset' }; render(true); }
-  else if (a === 'askdelete') { S.confirm = { title: 'Konto wirklich löschen?', text: 'Dein Tagebuch, dein Plan und deine Beiträge werden gelöscht. Das kann nicht rückgängig gemacht werden.', ok: 'Konto löschen', act: 'delete', danger: true }; render(true); }
+  else if (a === 'askdelete') { S.confirm = { title: 'Konto wirklich löschen?', text: { sara: 'Dein Tagebuch, dein Plan und deine Beiträge werden gelöscht.', luca: 'Dein Profil, deine Stories, deine Antworten und dein Karma werden gelöscht. Offene Fragen gehen an andere Mentor*innen.', nadine: 'Dein Zugang zur Moderation wird beendet. Offene Meldungen übernimmt das Comeback-Team.' }[S.role] + ' Das kann nicht rückgängig gemacht werden.', ok: 'Konto löschen', act: 'delete', danger: true }; render(true); }
   else if (a === 'cfx') { S.confirm = null; render(true); }
   else if (a === 'cfok') { resetDemo(S.confirm.act === 'delete' ? 'Konto gelöscht. Alle deine Daten sind entfernt.' : 'Demo zurückgesetzt.'); }
   else if (a === 'notifs') { if (S.screen !== 'app') return; S.view = 'notifs'; S.member = null; render(); myNotifs().forEach(n => S.readN.add(n.id)); }
