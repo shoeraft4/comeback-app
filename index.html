@@ -840,10 +840,14 @@ function libraryCard() {
 }
 
 /* Crew */
-const TYPES = { frage: 'Frage', erfahrung: 'Erfahrung', meilenstein: 'Meilenstein' };
+const TYPES = { frage: 'Frage', erfahrung: 'Erfahrung', meilenstein: 'Meilenstein', willkommen: 'Willkommen' };
+/* Persönliche Begrüssung durch das Community Management: öffentlich in der Crew der Verletzung, damit alle mit begrüssen können */
+const welcomePost = (name, inj, week) => ({ id: 'w' + Date.now(), type: 'willkommen', who: 'Nadine M.', av: 'NM', inj, week: null, since: 'OP', time: 'gerade eben', ts: Date.now(),
+  text: `Willkommen in der Crew, ${name}! Schön, dass du da bist. Hier sind alle mit ${inj === 'Meniskus' ? 'einer Meniskusverletzung' : 'einem Kreuzbandriss'}, viele gerade in Woche ${week} oder kurz danach. Lies dich in Ruhe ein, frag, was dich beschäftigt, und sag gern kurz hallo.`,
+  r: { stark: 0, kenn: 0, danke: 0 }, mine: null, replies: [] });
 function typeBadge(x) {
   if (x.type === 'frage') { const solved = x.replies.some(r => r.helpful); return `<span class="badge ${solved ? 't-ok' : 't-open'}">Frage · ${solved ? 'beantwortet' : 'offen'}</span>`; }
-  const cls = { meilenstein: 'b-sun', erfahrung: 't-exp' }[x.type];
+  const cls = { meilenstein: 'b-sun', erfahrung: 't-exp', willkommen: 'b-team' }[x.type];
   return `<span class="badge ${cls}">${TYPES[x.type]}</span>`;
 }
 function crew() {
@@ -1251,6 +1255,7 @@ function nadineHome() {
     ${S.hintH !== 24 ? `<div class="done-note">${I.checkC}<div><b>Umgestellt: Hinweis nach ${S.hintH} Stunden</b><div class="small muted">Die Wirkung siehst du nächste Woche im Dashboard. Zurück auf den Standard: 24 h wählen.</div></div></div>` : ''}
     <p class="small muted">Ausgewertet werden nur zusammengefasste Zahlen, nie einzelne Tagebücher.</p></div>
   <div class="card" id="sec-greet"><span class="eyebrow">Neue Mitglieder begrüssen</span>
+    <p class="small muted">Die Begrüssung erscheint als Beitrag in der Crew ihrer Verletzung. So können alle mit begrüssen, und Mitlesende sehen, dass hier jemand antwortet.</p>
     ${NEWBIES.map(n => `<div class="row between"><div class="row">${av(n[0], n[4], 'sm')}<div><b>${n[1]}</b><div class="small muted">${n[2]} · Woche ${n[3]}</div></div></div>${S.greeted.has(n[0]) ? '<span class="chip" aria-pressed="true">Begrüsst</span>' : `<button class="chip" style="background:var(--accent-soft);color:var(--accent)" data-a="greet" data-v="${n[0]}">Hallo</button>`}</div>`).join('')}</div>
   <div class="card" id="sec-apps"><span class="eyebrow">Mentor*in-Bewerbungen</span>
     ${apps.map(a => `<div class="row">${av(a[0] === 'SK' ? myIni() : a[0], AVC[a[0]] || 'c3', 'sm')}<div style="flex:1"><b>${a[1]}</b><div class="small muted">${a[2]}</div></div></div>
@@ -1482,7 +1487,7 @@ app.addEventListener('click', e => {
     const n = r.post.who.split(' ')[0];
     flash(v === 'hint' ? `Hinweis an ${n} gesendet. Die meldende Person erfährt, dass die Meldung bearbeitet wurde.` : v === 'hide' ? `Beitrag ausgeblendet und ${n} informiert.` : 'Erledigt, keine Massnahme. Die meldende Person bekommt eine Rückmeldung.');
   }
-  else if (a === 'greet') { S.greeted.add(v); flash(`Begrüssung gesendet: «Willkommen in der Crew, ${NEWBIES.find(n => n[0] === v)[1].split(' ')[0]}!»`); }
+  else if (a === 'greet') { const n = NEWBIES.find(x => x[0] === v); S.greeted.add(v); S.posts.unshift(welcomePost(n[1].split(' ')[0], n[2], n[3])); flash(`In der Crew ${n[2]} gepostet: «Willkommen in der Crew, ${n[1].split(' ')[0]}!»`); }
   else if (a === 'approve') { S.approved.add(v); if (v === 'SK') { S.saraMentor = true; notify('sara', 'mentor', 'Willkommen als Mentorin!', 'Nadine hat dich freigeschaltet. Dein Badge ist ab jetzt an jeder Antwort.'); } flash(`Freigeschaltet. ${v === 'SK' ? myFirst() : 'Dario'} sieht jetzt die Leitplanken und das Mentor-Badge.`); }
   else if (a === 'hinth') { S.hintH = +v; flash(S.hintH === 24 ? 'Zurück auf den Standard: Hinweis nach 24 Stunden.' : `Mentor*innen bekommen den Hinweis jetzt nach ${S.hintH} Stunden.`); }
   else if (a === 'sport') { S.sport = v; render(true); }
@@ -1495,7 +1500,7 @@ app.addEventListener('click', e => {
   else if (a === 'follow') { const on = !S.following.has(v); on ? S.following.add(v) : S.following.delete(v); on ? flash(`Du folgst jetzt ${M[v].name}`) : render(true); }
   else if (a === 'member') { S.member = v; render(); }
   else if (a === 'unmember') { S.member = null; render(); }
-  else if (a === 'finish') { seedDiary(); S.screen = 'app'; S.tab = 'home'; render(); }
+  else if (a === 'finish') { seedDiary(); if (!S.posts.some(p => p.id === 'wsk')) S.posts.unshift({ ...welcomePost(myFirst(), injKey(), S.week), id: 'wsk', ts: Date.now() - 6e4 }); S.screen = 'app'; S.tab = 'home'; render(); }
   else if (a === 'tab') { S.tab = v; S.member = null; S.view = null; S.rmenu = false; if (v === 'crew') S.buddiesOpen = true; render(); }
   else if (a === 'angaben') { S.editAng = !S.editAng; S.tplAsk = null; render(true); }
   else if (a === 'rolemenu') { S.rmenu = true; render(true); }
