@@ -764,7 +764,7 @@ function home() {
   const track = sorted.map((m, i) => `${i ? `<span class="l ${m.done || m === nx ? 'done' : ''}"></span>` : ''}<span class="n ${m.done ? 'done' : ''} ${m === nx ? 'next' : ''}"></span>`).join('') + `<span class="l"></span><span class="n ${!nx ? 'next' : ''}"></span>`;
   const diary = S.stay ? `<div class="card"><span class="eyebrow">Comeback bestätigt</span><p>Keine wöchentlichen Check-ins mehr. Deine Erfahrung hilft den Nächsten in der Crew.</p><button class="btn dark" data-a="tab" data-v="crew">Zur Crew</button></div>` : `
   <div class="card">
-    <div class="row between"><span class="eyebrow">Comeback-Tagebuch · Woche ${w}</span><span class="badge b-sun">${S.diary[w] ? 'Erledigt' : 'Nur für dich'}</span></div>
+    <div class="row between"><span class="eyebrow">Comeback-Tagebuch · W${w}</span><span class="badge b-sun">${S.diary[w] ? 'Erledigt' : 'Nur für dich'}</span></div>
     ${S.diary[w] ? `<div class="done-note">${I.checkC}<div><b>Gespeichert. ${streak()} ${streak() === 1 ? 'Woche' : 'Wochen'} in Folge mit Check-in</b><div class="small muted">Nur du siehst dein Tagebuch. Eine schlechte Woche zählt genauso.</div></div></div>
       <button class="btn" style="background:var(--surface-2);color:var(--fg)" data-a="compose" data-v="erfahrung">Etwas aus deiner Woche als Erfahrung teilen</button>` : `
     <p class="disp" style="font-size:24px">Wie stark waren deine Schmerzen diese Woche?</p>
