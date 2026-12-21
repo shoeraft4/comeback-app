@@ -381,6 +381,37 @@ h1, h2, h3 { text-wrap: balance; }
 .feedrow span { font-size: 12.5px; color: var(--muted); }
 .roles button { font-size: 12.5px; }
 
+/* Rollenmenü (Avatar), Benachrichtigungen, Tagebuch-Verlauf, Comeback Plus */
+.avbtn.me { border-radius: 50%; }
+.nrow { display: flex; gap: 10px; align-items: flex-start; width: 100%; text-align: left; background: var(--surface); border-radius: 16px; padding: 12px; }
+.nrow .grow { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.nrow b { font-size: 14px; }
+.nrow span { font-size: 12.5px; color: var(--muted); }
+.nrow.unread { box-shadow: inset 3px 0 0 var(--accent); }
+.ndot { width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center; background: var(--accent-soft); color: var(--accent); flex: none; }
+.ndot svg { width: 17px; height: 17px; }
+.chart { width: 100%; height: auto; display: block; }
+.chart .grid { stroke: var(--line); stroke-width: 1; }
+.chart .ln { fill: none; stroke: var(--accent); stroke-width: 2.5; stroke-linejoin: round; stroke-linecap: round; }
+.chart .pt { fill: var(--accent); }
+.chart text { font-size: 10px; fill: var(--muted); font-family: var(--body); }
+.adhrow { display: flex; gap: 4px; flex-wrap: wrap; }
+.adhrow span { width: 26px; text-align: center; font-size: 10px; color: var(--muted); display: flex; flex-direction: column; align-items: center; gap: 3px; }
+.adhrow i { width: 16px; height: 16px; border-radius: 50%; display: block; background: var(--surface-2); border: 1.5px dashed var(--line); }
+.adhrow i.ja { background: var(--go); border: 0; }
+.adhrow i.teilweise { background: var(--sun); border: 0; }
+.adhrow i.nein { background: var(--muted); border: 0; opacity: .55; }
+.legend-row { display: flex; gap: 12px; flex-wrap: wrap; font-size: 12px; color: var(--muted); }
+.legend-row i { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 4px; vertical-align: -1px; }
+.wkentry { display: flex; flex-direction: column; gap: 2px; padding: 10px 0; border-top: 1px solid var(--line); }
+.wkentry b { font-size: 14px; }
+.wkentry span { font-size: 13px; color: var(--muted); }
+.b-plus { background: var(--night); color: var(--sun); }
+.lock { position: absolute; left: 10px; bottom: 10px; z-index: 1; }
+.reel { position: relative; }
+.post.hiddenpost { opacity: .55; }
+.mentor-card { background: var(--accent-soft); }
+
 .toast { position: absolute; left: 18px; right: 18px; bottom: 100px; background: var(--fg); color: var(--bg); padding: 12px 14px; border-radius: 14px; font-weight: 600; font-size: 14px; z-index: 5; }
 @media (prefers-reduced-motion: no-preference) { .toast { animation: up .25s ease-out; } @keyframes up { from { transform: translateY(8px); opacity: .6; } } .mood button:active { transform: scale(.94); } }
 </style>
@@ -472,9 +503,16 @@ const S = {
   rulesOk: false, consent: false, publicDetails: true,
   buddies: new Set(), pending: new Set(), following: new Set(['LB']),
   comeback: false, stay: false, mentorApplied: false,
-  notif: { checkin: true, replies: true, crew: true },
+  notif: { checkin: true, replies: true, crew: true, open: true },
   offTxt: '', sheet: null, repNotice: false,
   mWelcomed: false, ansId: null, helped: 31, stories: 6,
+  name: 'Sara K.', sportOther: '', bio: '', diary: {}, saraMentor: false, plus: false, tplAsk: null,
+  mnotif: { open: true, fol: true }, mpause: false, rmenu: false, confirm: null, editAng: false, readN: new Set(),
+  notifs: [
+    { id: 'n1', to: 'sara', kind: 'replies', t: 'Luca hat auf Leas Frage geantwortet', s: 'In deiner Crew Kreuzband · vor 20 Min.' },
+    { id: 'n2', to: 'sara', kind: 'checkin', t: 'Zeit für deinen Check-in', s: 'Erinnerung Sonntag 18 Uhr · ein paar Taps reichen' },
+    { id: 'n3', to: 'luca', kind: 'fol', t: '12 Personen folgen deiner Story', s: 'Wochenzusammenfassung' }
+  ],
   lucaFeed: [{ av: 'JR', t: 'Jonas R. sagt «Danke»', s: '+1 Karma, gestern' }, { av: 'LM', t: '12 Personen folgen deiner Story', s: 'diese Woche' }],
   story: { title: 'Angst vor dem ersten Lauf', topic: 'Mindset', cotw: true, ok: false },
   rep: null, stage: {}, repText: {}, greeted: new Set(), approved: new Set(), hint12: false,
@@ -485,24 +523,24 @@ const S = {
       post: { who: 'Kevin L.', av: 'KL', week: 14, inj: 'Kreuzband', text: 'Wer nach neun Monaten noch nicht spielt, hat halt nicht genug trainiert.' } }
   ],
   posts: [
-    { id: 'p1', type: 'frage', who: 'Lea M.', av: 'LM', inj: 'Kreuzband', sport: 'Fussball', week: 7, since: 'OP', time: 'vor 25 Min.',
+    { id: 'p1', type: 'frage', who: 'Lea M.', av: 'LM', inj: 'Kreuzband', sport: 'Fussball', week: 7, since: 'OP', time: 'vor 25 Min.', ts: Date.now() - 25 * 6e4,
       text: 'Ist es normal, dass das Knie nach dem Velo-Ergometer am Abend wieder anschwillt? Mein nächster Physio-Termin ist erst in 10 Tagen.',
       r: { stark: 2, kenn: 11, danke: 4 }, mine: 'kenn',
       replies: [
         { id: 'r1', av: 'LB', helpful: true, text: 'Kenne ich genau, bei mir war das in Woche 7 bis 9 auch so. Kühlen und hochlagern hat geholfen. Ist es am Morgen noch da, ruf kurz deine Physio an.' },
         { id: 'r2', av: 'LM', text: 'Danke Luca, das beruhigt mich. Heute Abend kühle ich und schaue morgen früh nochmals.' }
       ] },
-    { id: 'p2', type: 'frage', who: 'Jonas R.', av: 'JR', inj: 'Kreuzband', sport: 'Handball', week: 9, since: 'OP', time: 'vor 24 Std.',
+    { id: 'p2', type: 'frage', who: 'Jonas R.', av: 'JR', inj: 'Kreuzband', sport: 'Handball', week: 9, since: 'OP', time: 'vor 24 Std.', ts: Date.now() - 24.1 * 36e5,
       text: 'Ab wann habt ihr wieder mit leichten Sprüngen angefangen? Meine Physio sagt «bald», und ich werde ungeduldig.',
       r: { stark: 0, kenn: 5, danke: 0 }, mine: null, replies: [] },
-    { id: 'p3', type: 'meilenstein', who: 'Jonas R.', av: 'JR', inj: 'Kreuzband', sport: 'Handball', week: 9, since: 'OP', time: 'vor 1 Std.',
+    { id: 'p3', type: 'meilenstein', who: 'Jonas R.', av: 'JR', inj: 'Kreuzband', sport: 'Handball', week: 9, since: 'OP', time: 'vor 1 Std.', ts: Date.now() - 36e5,
       milestone: { v: '120°', t: 'Beugung geschafft! Vor drei Wochen waren es noch 95°.' }, text: '', r: { stark: 31, kenn: 4, danke: 0 }, mine: null, replies: [] },
-    { id: 'p4', type: 'erfahrung', who: 'Luca B.', av: 'LB', inj: 'Kreuzband', sport: 'Fussball', time: 'vor 2 Std.',
+    { id: 'p4', type: 'erfahrung', who: 'Luca B.', av: 'LB', inj: 'Kreuzband', sport: 'Fussball', time: 'vor 2 Std.', ts: Date.now() - 2 * 36e5,
       text: 'Willkommen an die 5 Neuen in der Kreuzband-Crew! Die Wochen 8 bis 10 fühlen sich oft zäh an, viele nennen es das Reha-Loch. Es geht vorbei. Fragt öffentlich, dann hilft die Antwort allen.',
       r: { stark: 9, kenn: 3, danke: 23 }, mine: 'danke', replies: [] },
-    { id: 'p7', type: 'frage', who: 'Lea M.', av: 'LM', inj: 'Kreuzband', sport: 'Fussball', week: 7, since: 'OP', time: 'vor 3 Std.',
+    { id: 'p7', type: 'frage', who: 'Lea M.', av: 'LM', inj: 'Kreuzband', sport: 'Fussball', week: 7, since: 'OP', time: 'vor 3 Std.', ts: Date.now() - 3 * 36e5,
       text: 'Wann durftet ihr wieder aufs Velo draussen?', r: { stark: 0, kenn: 2, danke: 0 }, mine: null, replies: [] },
-    { id: 'p6', type: 'frage', who: 'Nina F.', av: 'NF', inj: 'Meniskus', sport: 'Volleyball', week: 5, since: 'OP', time: 'vor 4 Std.',
+    { id: 'p6', type: 'frage', who: 'Nina F.', av: 'NF', inj: 'Meniskus', sport: 'Volleyball', week: 5, since: 'OP', time: 'vor 4 Std.', ts: Date.now() - 4 * 36e5,
       text: 'Meniskus-Naht vor 5 Wochen: Wie lange habt ihr die Schiene getragen? Ich halte es kaum noch aus.',
       r: { stark: 0, kenn: 6, danke: 0 }, mine: null,
       replies: [{ id: 'r3', av: 'MK', text: 'Bei mir waren es 6 Wochen. Wie lange genau, legt dein Arzt fest. Halte durch, danach geht es schnell vorwärts.' }] }
@@ -535,10 +573,32 @@ const daysSince = () => Math.max(0, Math.floor((Date.now() - startMs()) / DAY));
 const dateAt = w => new Date(startMs() + w * 7 * DAY).toLocaleDateString('de-CH', { day: 'numeric', month: 'long', year: 'numeric' });
 const todayIso = () => new Date().toISOString().slice(0, 10);
 const minIso = () => new Date(Date.now() - 365 * DAY).toISOString().slice(0, 10);
-const first = id => M[id] ? M[id].name.split(' ')[0] : 'Sara';
+const myName = () => S.name.trim() || 'Sara K.';
+const myFirst = () => myName().split(' ')[0];
+const myIni = () => esc(myName().split(/\s+/).filter(Boolean).slice(0, 2).map(w => w[0].toUpperCase()).join('') || 'SK');
+const sportName = () => S.sport === 'Anderes' ? (S.sportOther.trim() || 'Anderes') : S.sport;
+const isMentor = id => !!((M[id] && M[id].role) || (id === 'SK' && S.saraMentor));
+const first = id => M[id] ? M[id].name.split(' ')[0] : myFirst();
 const av = (t, c, cls = '') => `<div class="av ${c} ${cls}">${t}</div>`;
-const pav = (id, cls = '') => M[id] ? `<button class="avbtn" data-a="member" data-v="${id}" aria-label="Profil von ${M[id].name}">${av(M[id].av, M[id].c, cls)}</button>` : av(id, AVC[id] || 'c2', cls);
-const pname = (id, label) => M[id] ? `<button class="namebtn" data-a="member" data-v="${id}">${esc(label)}</button>` : `<span class="who">${esc(label)}</span>`;
+const pav = (id, cls = '') => M[id] ? `<button class="avbtn" data-a="member" data-v="${id}" aria-label="Profil von ${M[id].name}">${av(M[id].av, M[id].c, cls)}</button>`
+  : id === 'SK' ? `<button class="avbtn" data-a="member" data-v="SK" aria-label="Profil von ${esc(myName())}">${av(myIni(), 'c1', cls)}</button>` : av(id, AVC[id] || 'c2', cls);
+const pname = (id, label) => M[id] || id === 'SK' ? `<button class="namebtn" data-a="member" data-v="${id}">${esc(id === 'SK' ? myName() : label)}</button>` : `<span class="who">${esc(label)}</span>`;
+/* Zeit seit einem Beitrag, aus Zeitstempel */
+const ago = x => { if (!x.ts) return x.time; const m = Math.max(0, Math.round((Date.now() - x.ts) / 6e4)); return m < 1 ? 'gerade eben' : m < 60 ? `vor ${m} Min.` : m < 48 * 60 ? `vor ${Math.floor(m / 60)} Std.` : `vor ${Math.floor(m / 1440)} Tagen`; };
+const openHours = () => S.hint12 ? 12 : 24;
+/* Tagebuch: ein Check-in pro Reha-Woche, kein Nachholen. Serie fällt auf 0, wenn eine Woche ohne Check-in endet. */
+const streak = () => { let w = S.diary[S.week] ? S.week : S.week - 1, n = 0; while (w >= 1 && S.diary[w]) { n++; w--; } return n; };
+function seedDiary() {
+  const notes = ['Schwellung abends, Krücken noch nötig', 'Streckung wird besser', 'Treppe runter zieht noch', 'Velo-Ergometer geht gut', 'Knie fühlt sich stabiler an', 'Etwas Ziehen nach der Physio', 'Gute Woche, wenig Schmerzen'];
+  const pain = [4, 4, 3, 3, 3, 2, 2], adh = ['teilweise', 'ja', 'ja', 'nein', 'ja', 'teilweise', 'ja'];
+  S.diary = {};
+  for (let w = 1; w < S.week && w <= 52; w++) { const i = Math.min(6, Math.round((w - 1) * 6 / Math.max(1, S.week - 2))); S.diary[w] = { pain: pain[i], note: notes[i], adh: adh[i] }; }
+}
+/* Benachrichtigungen: In-App-Liste unter der Glocke, jede Art einzeln abschaltbar */
+function notify(to, kind, t, s) { S.notifs.unshift({ id: 'n' + Date.now() + Math.random(), to, kind, t, s }); }
+const notifOn = n => n.to === 'sara' ? (S.notif[n.kind] ?? true) : n.to === 'luca' ? (S.mnotif[n.kind] ?? true) && !(n.kind === 'open' && S.mpause) : true;
+const myNotifs = () => S.notifs.filter(n => n.to === S.role && notifOn(n));
+const unread = () => myNotifs().filter(n => !S.readN.has(n.id)).length;
 const desc = id => { const m = M[id]; return m.role ? `${m.role} · ${m.status}` : `${m.sport} · ${m.inj} · Woche ${m.week}`; };
 const prow = (id, extra = '') => `<button class="prow" data-a="member" data-v="${id}">${av(M[id].av, M[id].c, 'sm')}<span class="grow"><b>${M[id].name}</b><span>${extra || desc(id)}</span></span><span class="muted" aria-hidden="true">›</span></button>`;
 const soonTag = '<span class="badge b-week">Bald</span>';
@@ -571,17 +631,19 @@ function requestBuddy(id) {
 }
 
 function topBar() {
+  const bell = `<button class="icon-btn" aria-label="Benachrichtigungen" data-a="notifs">${I.bell}${unread() ? '<span class="dot"></span>' : ''}</button>`;
+  const meBtn = (ini, c) => `<button class="avbtn me" data-a="rolemenu" aria-label="Ansicht wechseln (Prototyp)" title="Ansicht wechseln (Prototyp)">${av(ini, c, 'online')}</button>`;
   if (S.role === 'luca') return `<div class="top">
-    <div class="hello">${av('LB', 'c1', 'online')}<div><b>Hey Luca</b><span>Mentor · Kreuzband</span></div></div>
+    <div class="hello">${meBtn('LB', 'c1')}<div><b>Hey Luca</b><span>Mentor · Kreuzband${S.mpause ? ' · Pause' : ''}</span></div></div>
     <div class="row" style="gap:8px"><button class="streak" data-a="toast" data-msg="Karma ${M.LB.karma}: Anerkennung für «Hat geholfen» und «Danke». Keine Rangliste." title="Karma">★ ${M.LB.karma}</button>
-    <button class="icon-btn" aria-label="Benachrichtigungen" data-a="toast" data-msg="${openQs().length ? `${openQs().length} offene Fragen in Kreuzband` : 'Keine offenen Fragen. Danke, Luca!'}">${I.bell}${openQs().length ? '<span class="dot"></span>' : ''}</button></div></div>`;
+    ${bell}</div></div>`;
   if (S.role === 'nadine') return `<div class="top">
-    <div class="hello">${av('NM', 'cn', 'online')}<div><b>Hey Nadine</b><span>Community Management</span></div></div>
-    <div class="row" style="gap:8px"><button class="icon-btn" aria-label="Benachrichtigungen" data-a="toast" data-msg="${S.reports.filter(r => r.status === 'open').length} offene Meldungen">${I.bell}${S.reports.some(r => r.status === 'open') ? '<span class="dot"></span>' : ''}</button></div></div>`;
+    <div class="hello">${meBtn('NM', 'cn')}<div><b>Hey Nadine</b><span>Community Management</span></div></div>
+    <div class="row" style="gap:8px">${bell}</div></div>`;
   return `<div class="top">
-    <div class="hello">${av('SK', 'c1', 'online')}<div><b>Hey Sara</b><span>${S.stay ? 'Comeback geschafft' : `Woche ${S.week} ${sinceTxt(S.since)}`} · ${injLabel()}</span></div></div>
-    <div class="row" style="gap:8px"><button class="streak" data-a="toast" data-msg="${S.streak} ${S.streak === 1 ? 'Woche' : 'Wochen'} mit Check-in. Nur du siehst diese Zahl." title="Wochen mit Check-in, nur für dich sichtbar">${I.flame}${S.streak}</button>
-    <button class="icon-btn" aria-label="Benachrichtigungen" data-a="toast" data-msg="Luca hat auf Leas Frage geantwortet">${I.bell}<span class="dot"></span></button></div></div>`;
+    <div class="hello">${meBtn(myIni(), 'c1')}<div><b>Hey ${esc(myFirst())}</b><span>${S.saraMentor ? 'Mentorin · ' : ''}${S.stay ? 'Comeback geschafft' : `Woche ${S.week} ${sinceTxt(S.since)}`} · ${injLabel()}</span></div></div>
+    <div class="row" style="gap:8px"><button class="streak" data-a="toast" data-msg="${streak()} ${streak() === 1 ? 'Woche' : 'Wochen'} in Folge mit Check-in. Verpasst du eine Woche, beginnt die Serie neu. Nur du siehst diese Zahl." title="Wochen in Folge mit Check-in, nur für dich sichtbar">${I.flame}${streak()}</button>
+    ${bell}</div></div>`;
 }
 
 /* Meilensteine anpassen (IKEA-Effekt): Ziel, Wunschdatum und Wochen der Vorlage */
@@ -604,6 +666,37 @@ function planEditor(ob) {
     <p class="small muted">Startet mit einer Vorlage für ${injKey()}. Passe sie so an, wie es mit deiner Physio passt.</p>`;
 }
 
+/* Verletzung, Woche und Sportart: im Onboarding und im Profil unter «Meine Angaben» */
+const SPORTS = ['Fussball', 'Handball', 'Unihockey', 'Basketball', 'Volleyball', 'Eishockey', 'Ski', 'Snowboard', 'Tennis', 'Laufen', 'Leichtathletik', 'Turnen', 'Anderes'];
+function injuryFields() {
+  const inj = ['Kreuzband (ACL)', 'Meniskus', 'Sprunggelenk', 'Hamstring', 'Schulter'];
+  return `<div class="chips" style="flex-wrap:wrap;margin:0;padding:0">${inj.map((x, i) => `<button class="chip" ${i > 1 ? 'disabled' : ''} aria-pressed="${S.injs.includes(x)}" data-a="injury" data-v="${x}">${x}${i > 1 ? '<span class="soon">bald</span>' : ''}</button>`).join('')}</div>
+      <p class="small muted">Zum Start: Knieverletzungen, auch beide zusammen. Weitere folgen.</p>
+      <span class="eyebrow">Wo stehst du gerade?</span>
+      <div class="seg2" role="group" aria-label="Woche zählen ab">${[['OP', 'Seit OP'], ['V', 'Seit Verletzung, ohne OP']].map(o => `<button aria-pressed="${S.since === o[0]}" data-a="since" data-v="${o[0]}">${o[1]}</button>`).join('')}</div>
+      <div class="card" style="background:var(--surface-2)"><label for="startdate" class="eyebrow">Datum ${S.since === 'OP' ? 'der OP' : 'der Verletzung'}</label>
+      <input class="inp" id="startdate" type="date" min="${minIso()}" max="${todayIso()}" value="${S.start}" style="background:var(--surface)">
+      <p class="small muted" id="wkval">Du bist in <b>Woche ${S.week}</b> ${sinceTxt(S.since)} (Tag ${daysSince()}).</p></div>`;
+}
+function sportPicker() {
+  return `<div class="chips" style="flex-wrap:wrap;margin:0;padding:0">${SPORTS.map(x => `<button class="chip" aria-pressed="${S.sport === x}" data-a="sport" data-v="${x}">${x}</button>`).join('')}</div>
+    ${S.sport === 'Anderes' ? `<input class="inp" id="sportother" data-k="sportother" value="${esc(S.sportOther)}" maxlength="30" placeholder="Welche Sportart?" aria-label="Deine Sportart">
+    <p class="small muted">Für eigene Sportarten gibt es keinen eigenen Raum. Du bist in den Räumen deiner Verletzung und in «Alle».</p>` : ''}`;
+}
+/* Kleine Blätter von unten: Rollenmenü (Avatar) und Rückfragen */
+function sheets() {
+  if (S.rmenu) return `<div class="sheet-bg" data-a="rmclose"><div class="sheet" role="dialog" aria-label="Ansicht wechseln"><span class="grab"></span>
+    <p class="disp" style="font-size:26px">Ansicht wechseln</p>
+    <p class="small muted">Nur im Prototyp: dieselbe App aus drei Rollen. In der echten App meldet man sich mit seinem Konto an.</p>
+    ${[['sara', `${esc(myFirst())}, verletzt`, 'Fortschritt, Tagebuch, Crew, Buddies'], ['luca', 'Luca, Mentor', 'Offene Fragen, Antworten, Stories'], ['nadine', 'Nadine, Community Management', 'Meldungen, Begrüssen, Kennzahlen']].map(r => `<button class="opt ${S.role === r[0] ? 'sel' : ''}" data-a="role" data-v="${r[0]}"><span><b>${r[1]}</b><br><span class="small muted">${r[2]}</span></span></button>`).join('')}
+    <button class="btn" style="background:var(--surface-2);color:var(--fg)" data-a="askreset">Demo zurücksetzen</button></div></div>`;
+  if (S.confirm) return `<div class="sheet-bg" data-a="cfx"><div class="sheet" role="alertdialog" aria-label="${esc(S.confirm.title)}"><span class="grab"></span>
+    <p class="disp" style="font-size:26px">${esc(S.confirm.title)}</p><p class="small muted">${esc(S.confirm.text)}</p>
+    <button class="btn" ${S.confirm.danger ? 'style="background:#c0392b"' : ''} data-a="cfok">${esc(S.confirm.ok)}</button>
+    <button class="btn" style="background:var(--surface-2);color:var(--fg)" data-a="cfx">Abbrechen</button></div></div>`;
+  return S.sheet ? reportSheet() : '';
+}
+
 /* Onboarding in 6 Screens (Willkommen + 5 Schritte) */
 const OBN = 5;
 function onboarding() {
@@ -620,21 +713,13 @@ function onboarding() {
       <p class="small muted" style="text-align:center">Beta · Einladung über deinen Verein, deine Physio oder eine*n Mentor*in</p>
       <p class="small muted" style="text-align:center">Prototyp ansehen als <button class="namebtn" style="color:var(--accent)" data-a="role" data-v="luca">Luca, Mentor</button> oder <button class="namebtn" style="color:var(--accent)" data-a="role" data-v="nadine">Nadine, Comeback-Team</button></p></div>`;
   } else if (st === 1) {
-    const inj = ['Kreuzband (ACL)', 'Meniskus', 'Sprunggelenk', 'Hamstring', 'Schulter'];
     body = `${dots}<h1 class="disp">Was ist <em>passiert?</em></h1>
-      <div class="chips" style="flex-wrap:wrap;margin:0;padding:0">${inj.map((x, i) => `<button class="chip" ${i > 1 ? 'disabled' : ''} aria-pressed="${S.injs.includes(x)}" data-a="injury" data-v="${x}">${x}${i > 1 ? '<span class="soon">bald</span>' : ''}</button>`).join('')}</div>
-      <p class="small muted">Zum Start: Knieverletzungen, auch beide zusammen. Weitere folgen.</p>
-      <span class="eyebrow">Wo stehst du gerade?</span>
-      <div class="seg2" role="group" aria-label="Woche zählen ab">${[['OP', 'Seit OP'], ['V', 'Seit Verletzung, ohne OP']].map(o => `<button aria-pressed="${S.since === o[0]}" data-a="since" data-v="${o[0]}">${o[1]}</button>`).join('')}</div>
-      <div class="card"><label for="startdate" class="eyebrow">Datum ${S.since === 'OP' ? 'der OP' : 'der Verletzung'}</label>
-      <input class="inp" id="startdate" type="date" min="${minIso()}" max="${todayIso()}" value="${S.start}">
-      <p class="small muted" id="wkval">Du bist in <b>Woche ${S.week}</b> ${sinceTxt(S.since)} (Tag ${daysSince()}).</p></div>
+      ${injuryFields()}
       <p class="small muted">Die Woche zeigen wir als Badge an deinen Beiträgen, damit du Leute in derselben Reha-Woche findest. Du kannst das gleich abschalten.</p>
       <div class="foot"><button class="btn" data-a="next">Weiter</button></div>`;
   } else if (st === 2) {
-    const sports = ['Fussball', 'Handball', 'Unihockey', 'Basketball', 'Volleyball', 'Ski', 'Anderes'];
     body = `${dots}<h1 class="disp">Was ist <em>dein Sport?</em></h1>
-      <div class="chips" style="flex-wrap:wrap;margin:0;padding:0">${sports.map(x => `<button class="chip" aria-pressed="${S.sport === x}" data-a="sport" data-v="${x}">${x}</button>`).join('')}</div>
+      ${sportPicker()}
       <p class="small muted">Damit wir dir Buddies aus deinem Sport vorschlagen und du den Raum für deine Sportart bekommst.</p>
       <div class="foot"><button class="btn" data-a="next">Weiter</button></div>`;
   } else if (st === 3) {
@@ -642,6 +727,9 @@ function onboarding() {
       <p class="muted">Damit sich alle trauen, offen über ihre Reha zu reden.</p>
       <ol class="rules">${RULES.map((r, i) => `<li><span class="num">${i + 1}</span><div><b>${r[0]}</b><span>${r[1]}</span></div></li>`).join('')}</ol>
       <div class="card" style="gap:8px">
+        <label class="eyebrow" for="dname">Wie sollen dich andere sehen?</label>
+        <input class="inp" id="dname" data-k="dname" value="${esc(S.name)}" maxlength="30" placeholder="Vorname oder Pseudonym" autocomplete="off">
+        <p class="small muted">Vorname oder Pseudonym, kein Echtname nötig. Änderbar im Profil unter «Meine Angaben».</p>
         <span class="eyebrow">Sehen andere Mitglieder</span><p class="small">Vorname oder Pseudonym, Sportart, Badges, Karma${S.publicDetails ? ', Verletzung und Reha-Woche' : ''}</p>
         <span class="eyebrow">Siehst nur du</span><p class="small">Tagebuch, Comeback-Datum, Meilensteine</p>
         <span class="eyebrow">Nie</span><p class="small">Öffentlich ausserhalb der App, Weitergabe an Sponsoren</p>
@@ -658,14 +746,14 @@ function onboarding() {
   } else {
     const sug = suggestions().slice(0, 2);
     body = `${dots}<h1 class="disp">Das ist <em>deine Crew.</em></h1>
-      <div class="hero" style="gap:10px"><span class="eyebrow">Deine Räume</span><div class="disp" style="font-size:${injList().length > 1 ? 32 : 38}px">${injList().join(' · ')} · ${esc(S.sport)} · Alle</div>
+      <div class="hero" style="gap:10px"><span class="eyebrow">Deine Räume</span><div class="disp" style="font-size:${injList().length > 1 ? 32 : 38}px">${injList().join(' · ')}${S.sport === 'Anderes' ? '' : ` · ${esc(S.sport)}`} · Alle</div>
         <div class="row"><div class="stack">${av('LM', 'c3')}${av('JR', 'c2')}${av('MK', 'c5')}${av('AS', 'c4')}</div><span style="font-weight:600;font-size:14px">128 Mitglieder · 14 online</span></div></div>
       <div class="card"><span class="eyebrow">Buddy-Vorschläge</span>
         ${S.publicDetails ? sug.map(id => `<div class="row between"><div class="row">${av(M[id].av, M[id].c, 'online')}<div><b>${M[id].name}</b><div class="small muted">${why(id)}</div></div></div>${buddyBtn(id)}</div>`).join('') : '<p class="small muted">Buddy-Vorschläge gibt es, wenn du Verletzung und Reha-Woche zeigst.</p>'}
         <p class="small muted">Buddies sind gegenseitig: anfragen, bestätigen, dann könnt ihr euch schreiben.</p></div>
       <div class="foot"><button class="btn" data-a="finish">Los geht's</button></div>`;
   }
-  app.innerHTML = `${st ? back : topBar()}<div class="ob">${body}</div>${S.toast ? `<div class="toast" role="status">${esc(S.toast)}</div>` : ''}`;
+  app.innerHTML = `${st ? back : topBar()}<div class="ob">${body}</div>${S.toast ? `<div class="toast" role="status">${esc(S.toast)}</div>` : ''}${sheets()}`;
 }
 
 /* Home */
@@ -676,8 +764,8 @@ function home() {
   const track = sorted.map((m, i) => `${i ? `<span class="l ${m.done || m === nx ? 'done' : ''}"></span>` : ''}<span class="n ${m.done ? 'done' : ''} ${m === nx ? 'next' : ''}"></span>`).join('') + `<span class="l"></span><span class="n ${!nx ? 'next' : ''}"></span>`;
   const diary = S.stay ? `<div class="card"><span class="eyebrow">Comeback bestätigt</span><p>Keine wöchentlichen Check-ins mehr. Deine Erfahrung hilft den Nächsten in der Crew.</p><button class="btn dark" data-a="tab" data-v="crew">Zur Crew</button></div>` : `
   <div class="card">
-    <div class="row between"><span class="eyebrow">Comeback-Tagebuch · Woche ${w}</span><span class="badge b-sun">${S.checkedIn ? 'Erledigt' : 'Nur für dich'}</span></div>
-    ${S.checkedIn ? `<div class="done-note">${I.checkC}<div><b>Gespeichert. ${S.streak} ${S.streak === 1 ? 'Woche' : 'Wochen'} mit Check-in</b><div class="small muted">Nur du siehst dein Tagebuch. Eine schlechte Woche zählt genauso.</div></div></div>
+    <div class="row between"><span class="eyebrow">Comeback-Tagebuch · Woche ${w}</span><span class="badge b-sun">${S.diary[w] ? 'Erledigt' : 'Nur für dich'}</span></div>
+    ${S.diary[w] ? `<div class="done-note">${I.checkC}<div><b>Gespeichert. ${streak()} ${streak() === 1 ? 'Woche' : 'Wochen'} in Folge mit Check-in</b><div class="small muted">Nur du siehst dein Tagebuch. Eine schlechte Woche zählt genauso.</div></div></div>
       <button class="btn" style="background:var(--surface-2);color:var(--fg)" data-a="compose" data-v="erfahrung">Etwas aus deiner Woche als Erfahrung teilen</button>` : `
     <p class="disp" style="font-size:24px">Wie stark waren deine Schmerzen diese Woche?</p>
     <div class="mood">${[1, 2, 3, 4, 5].map(n => `<button aria-pressed="${S.d.pain === n}" data-a="pain" data-v="${n}" aria-label="Schmerz ${n} von 5">${n}</button>`).join('')}</div>
@@ -688,8 +776,20 @@ function home() {
     <div class="seg2">${['ja', 'teilweise', 'nein'].map(o => `<button aria-pressed="${S.d.adh === o}" data-a="adh" data-v="${o}">${o[0].toUpperCase() + o.slice(1)}</button>`).join('')}</div>
     <p class="small muted">Auch «Nein» zählt für deine Serie: Sie belohnt Ehrlichkeit, nicht Leistung.</p>
     <button class="btn" data-a="checkin" ${S.d.pain && S.d.adh ? '' : 'disabled'}>Im Tagebuch speichern</button>
-    <p class="small muted">Verpasst? Du kannst den Check-in bis zum nächsten nachholen.</p>`}
+    <p class="small muted">Offen bis Ende Woche ${w} (${new Date(startMs() + ((w + 1) * 7 - 1) * DAY).toLocaleDateString('de-CH', { day: 'numeric', month: 'long' })}). Ohne Check-in bleibt die Woche leer und deine Serie beginnt neu.</p>`}
+    <button class="small muted" style="align-self:flex-start;font-weight:700" data-a="diaryview">Mein Tagebuch und Verlauf ›</button>
   </div>`;
+  const qs = S.saraMentor ? openQs() : [];
+  const mentorCard = S.saraMentor ? `<div class="card mentor-card"><span class="eyebrow">Du bist jetzt Mentorin</span>
+    <p class="disp" style="font-size:26px">${qs.length ? `${qs.length} offene ${qs.length === 1 ? 'Frage' : 'Fragen'} in Kreuzband` : 'Alle Fragen beantwortet'}</p>
+    ${qs.slice(0, 2).map(q => `<button class="qrow" data-a="answer" data-v="${q.id}">${av(q.av, M[q.av] ? M[q.av].c : AVC[q.av] || 'c2', 'sm')}<span class="grow"><b>${esc(q.who)}, W${q.week}</b><p>${esc(q.text)}</p></span></button>`).join('')}
+    ${GUARDS.map(g => `<div class="guard">${I.checkC}<div><b>${g[0]}</b><span>${g[1]}</span></div></div>`).join('')}</div>` : '';
+  const myInjs = injList(), crewQs = S.posts.filter(p => p.type === 'frage' && myInjs.includes(p.inj));
+  const review = S.notif.crew && !S.stay ? `<div class="card"><div class="row between"><span class="eyebrow">Dein Wochenrückblick · ${esc(injLabel())}</span><span class="small muted">jeden Montag</span></div>
+    <div class="feedrow">${I.chat.replace('<svg', '<svg style="width:20px;height:20px;color:var(--sky);flex:none"')}<div><b>${crewQs.length} Fragen diese Woche</b><span>${crewQs.filter(p => p.replies.length).length} davon beantwortet, ${crewQs.filter(p => p.replies.some(r => isMentor(r.av))).length} von Mentor*innen</span></div></div>
+    <div class="feedrow">${I.flame.replace('<svg', '<svg style="width:20px;height:20px;color:var(--accent);flex:none"')}<div><b>${S.posts.filter(p => p.type === 'meilenstein' && myInjs.includes(p.inj)).length} geteilte Meilensteine</b><span>Reagiere mit «Stark»</span></div></div>
+    <div class="feedrow">${I.heart.replace('<svg', '<svg style="width:20px;height:20px;color:var(--plum);flex:none"')}<div><b>Comeback der Woche: Anna S.</b><span>«In Woche 9 wollte ich aufhören»</span></div></div>
+    <button class="pill-btn" style="align-self:flex-start" data-a="tab" data-v="crew">Zur Crew</button></div>` : '';
   return `
   ${S.repNotice ? `<div class="done-note">${I.checkC}<div style="flex:1"><b>Deine Meldung wurde bearbeitet</b><div class="small muted">Danke, dass du hilfst, die Crew sicher zu halten.</div></div><button class="msdel" data-a="repnoticeok" aria-label="Schliessen">${I.x}</button></div>` : ''}
   <section class="hero" aria-label="Dein Fortschritt">
@@ -706,7 +806,9 @@ function home() {
   <div class="card crew"><div class="row"><div class="stack">${av('LM', 'c3', 'sm')}${av('JR', 'c2', 'sm')}${av('LB', 'c1', 'sm')}${av('MK', 'c5', 'sm')}</div>
     <p><b>14 online</b><span class="muted">Jonas fragt etwas</span></p></div>
     <button class="pill-btn" data-a="tab" data-v="crew">Zur Crew</button></div>
+  ${mentorCard}
   ${diary}
+  ${review}
   <div class="card">
     ${nx ? `<div class="row between"><span class="eyebrow">Nächster Meilenstein</span><span class="small muted">${nx.w > w ? `noch ${nx.w - w} ${nx.w - w === 1 ? 'Woche' : 'Wochen'}` : 'fällig'}</span></div>
     <p class="disp ms-big">${esc(nx.t)}</p>
@@ -722,11 +824,18 @@ function home() {
     <div class="row">${av('AS', 'c4')}<div><b>Anna S.</b><div class="small" style="opacity:.7">Unihockey · heute Mentorin</div></div></div>
     <button class="btn" data-a="tab" data-v="stories">Story ansehen</button>
   </div>
-  <div class="card soonc" aria-label="Übungsbibliothek, bald verfügbar">
-    <div class="row between"><span class="eyebrow">Übungsbibliothek</span>${soonTag}</div>
-    <p class="small muted">Kuratiert vom Comeback-Team, jeweils mit Quelle.</p>
-    ${[['Quadrizeps anspannen im Sitzen', 'Woche 0 bis 6'], ['Mini-Kniebeugen an der Wand', 'ab Woche 6'], ['Einbeinstand auf weicher Matte', 'ab Woche 8']].map(e => `<div class="exrow"><span class="exth">${I.play}</span><div><b>${e[0]}</b><div class="small muted">${e[1]}</div></div></div>`).join('')}
-    <div class="row" style="gap:8px;flex-wrap:wrap"><span class="chip">Meine Routine</span><span class="chip">Eigenes Video hinzufügen</span><span class="chip">Eigener Plan (Beispiel)</span></div>
+  ${libraryCard()}`;
+}
+
+/* Comeback Plus: Übungsbibliothek mit Partner-Physios und eigene Videos (Teaser) */
+const plusTag = '<span class="badge b-plus">Comeback Plus</span>';
+function libraryCard() {
+  return `<div class="card ${S.plus ? '' : 'soonc'}" aria-label="Übungsbibliothek, Comeback Plus">
+    <div class="row between"><span class="eyebrow">Übungsbibliothek</span>${plusTag}</div>
+    <p class="small muted">Übungsvideos von unseren Partner-Physios, jeweils mit Quelle. Dazu deine eigenen Videos, nur für dich sichtbar.</p>
+    ${[['Quadrizeps anspannen im Sitzen', 'Physio Bern · Woche 0 bis 6'], ['Mini-Kniebeugen an der Wand', 'Physio Zürich · ab Woche 6'], ['Einbeinstand auf weicher Matte', 'Physio St. Gallen · ab Woche 8']].map(e => `<button class="exrow" style="text-align:left" data-a="plusgate" data-msg="${e[0]}"><span class="exth">${S.plus ? I.play : '🔒'}</span><div><b>${e[0]}</b><div class="small muted">${e[1]}</div></div></button>`).join('')}
+    <div class="row" style="gap:8px;flex-wrap:wrap"><button class="chip" data-a="plusgate" data-msg="Eigenes Video hinzufügen">${S.plus ? '' : '🔒 '}Eigenes Video hinzufügen</button></div>
+    ${S.plus ? '' : '<button class="small" style="align-self:flex-start;font-weight:700;color:var(--accent)" data-a="pluscard">Was ist Comeback Plus? ›</button>'}
   </div>`;
 }
 
@@ -741,25 +850,27 @@ function crew() {
   const ri = roomInj(), sara = S.role === 'sara';
   const myInj = S.role === 'sara' ? injList() : S.role === 'luca' ? ['Kreuzband'] : ['Kreuzband', 'Meniskus'];
   if (ri && !myInj.includes(ri)) S.room = 'alle';
-  const rooms = [['alle', 'Alle'], ...myInj.map(i => ['i:' + i, i]), ...(sara ? [['sport', S.sport]] : [])];
+  if (S.room === 'sport' && S.sport === 'Anderes') S.room = 'alle';
+  const rooms = [['alle', 'Alle'], ...myInj.map(i => ['i:' + i, i]), ...(sara && S.sport !== 'Anderes' ? [['sport', S.sport]] : [])];
   const R = [['stark', 'Stark', I.flame], ['kenn', 'Kenn ich', I.chat], ['danke', 'Danke', I.heart]];
-  const list = S.posts.filter(x => S.room === 'alle' || (roomInj() ? x.inj === roomInj() : x.sport === S.sport))
+  const list = S.posts.filter(x => !x.hidden || x.av === me()).filter(x => S.room === 'alle' || (roomInj() ? x.inj === roomInj() : x.sport === S.sport))
     .filter(x => S.ptype === 'alle' || x.type === S.ptype)
     .filter(x => !sara || !S.near || (x.week != null && Math.abs(x.week - S.week) <= 2));
   const posts = list.map(x => {
-    const own = x.av === me(), showWeek = x.week != null && (x.av !== 'SK' || S.publicDetails), solved = x.replies.some(r => r.helpful), answered = x.replies.some(r => r.av === 'LB');
-    const replies = x.replies.map(r => `<div class="reply">${pav(r.av, 'sm')}<div style="flex:1;min-width:0"><div class="rn">${pname(r.av, M[r.av] ? M[r.av].name : 'Sara K.')}${M[r.av] && M[r.av].role ? '<span class="badge b-mentor">Mentor*in · zurück im Sport</span>' : ''}${r.av === x.av ? '<span class="badge b-asker">Fragt</span>' : ''}</div><p>${esc(r.text)}</p>
+    const own = x.av === me(), showWeek = x.week != null && (x.av !== 'SK' || S.publicDetails), showInj = x.av !== 'SK' || S.publicDetails, solved = x.replies.some(r => r.helpful), answered = x.replies.some(r => r.av === me());
+    const replies = x.replies.map(r => `<div class="reply">${pav(r.av, 'sm')}<div style="flex:1;min-width:0"><div class="rn">${pname(r.av, M[r.av] ? M[r.av].name : myName())}${isMentor(r.av) ? '<span class="badge b-mentor">Mentor*in · zurück im Sport</span>' : ''}${r.av === x.av ? '<span class="badge b-asker">Fragt</span>' : ''}</div><p>${esc(r.text)}</p>
       ${r.helpful ? `<span class="helped">${I.check}Hat ${own ? 'dir' : first(x.av)} geholfen</span>` : (own && !solved && r.av !== me() ? `<button class="helpbtn" data-a="helpful" data-v="${x.id}" data-r="${r.id}">${I.check}Hat geholfen</button>` : '')}</div></div>`).join('');
     return `
-  <article class="card post">
+  <article class="card post ${x.hidden ? 'hiddenpost' : ''}">
+    ${x.hidden ? `<p class="small" style="font-weight:700">Von der Moderation ausgeblendet. Nur du siehst diesen Beitrag. Den Hinweis findest du unter der Glocke.</p>` : ''}
     <div class="row">${pav(x.av)}<div style="min-width:0;flex:1">
-      <div class="row" style="gap:6px;flex-wrap:wrap">${pname(x.av, x.who)}${M[x.av] && M[x.av].role ? '<span class="badge b-mentor">Mentor*in</span>' : ''}${x.av === 'NM' ? '<span class="badge b-team">Comeback-Team</span>' : ''}${showWeek ? (sara ? weekBadge(x.week, x.since) : `<span class="badge b-wk">W${x.week} · ${x.since === 'OP' ? 'OP' : 'ohne OP'}</span>`) : ''}</div>
-      <div class="meta">${typeBadge(x)} · ${x.time}${S.room === 'alle' ? ` · ${x.inj}` : ''}</div></div></div>
+      <div class="row" style="gap:6px;flex-wrap:wrap">${pname(x.av, x.who)}${isMentor(x.av) ? '<span class="badge b-mentor">Mentor*in</span>' : ''}${x.av === 'NM' ? '<span class="badge b-team">Comeback-Team</span>' : ''}${showWeek ? (sara ? weekBadge(x.week, x.since) : `<span class="badge b-wk">W${x.week} · ${x.since === 'OP' ? 'OP' : 'ohne OP'}</span>`) : ''}</div>
+      <div class="meta">${typeBadge(x)} · ${ago(x)}${S.room === 'alle' && showInj ? ` · ${x.inj}` : ''}</div></div></div>
     ${x.milestone ? `<div class="mile"><span class="v">${x.milestone.v}</span><p>${esc(x.milestone.t)}</p></div>` : ''}
     ${x.text ? `<p>${esc(x.text)}</p>` : ''}
     ${x.type === 'frage' && !x.replies.length ? `<p class="small muted">Noch keine Antwort. ${own ? 'Kommt in 24 Stunden keine, holen wir Mentor*innen mit derselben Verletzung dazu.' : 'Weisst du etwas aus eigener Erfahrung?'}</p>` : ''}
     ${replies}
-    ${S.role === 'luca' && x.type === 'frage' && !solved && !answered && !own && x.inj === 'Kreuzband' ? `<button class="btn" data-a="answer" data-v="${x.id}">Als Mentor antworten</button>` : ''}
+    ${(S.role === 'luca' || (sara && S.saraMentor)) && x.type === 'frage' && !solved && !answered && !own && x.inj === 'Kreuzband' ? `<button class="btn" data-a="answer" data-v="${x.id}">Als ${S.role === 'luca' ? 'Mentor' : 'Mentorin'} antworten</button>` : ''}
     <div class="reacts">${R.map(r => `<button class="re" aria-pressed="${x.mine === r[0]}" data-a="react" data-v="${x.id}" data-r="${r[0]}">${r[2]}${r[1]} ${x.r[r[0]]}</button>`).join('')}${!own && S.role !== 'nadine' ? `<button class="report" data-a="report" data-v="${x.id}">Melden</button>` : ''}</div>
   </article>`;
   }).join('');
@@ -768,7 +879,7 @@ function crew() {
   const buddies = [...S.buddies, ...S.pending].filter(id => M[id] && !M[id].role && inRoom(id));
   const sug = suggestions().filter(id => inRoom(id) && !S.pending.has(id)).slice(0, 2);
   const ph = { frage: 'Was möchtest du wissen?', meilenstein: 'Welchen Meilenstein hast du geschafft?', erfahrung: 'Was hast du erlebt, das anderen hilft?' }[S.ctype];
-  const roomName = roomInj() || (S.room === 'sport' ? esc(S.sport) : 'Alle');
+  const roomName = roomInj() || (S.room === 'sport' ? esc(sportName()) : 'Alle');
   return `
   <div class="g-head"><span class="eyebrow">Deine Crew</span>
     <h1 class="disp">${roomName}</h1>
@@ -800,8 +911,9 @@ function stories() {
   const filters = ['Alle', 'Mindset', 'Reha/Training', 'Gespeichert'];
   const feat = VIDEOS.find(v => v.story);
   const list = VIDEOS.filter(v => !v.story).filter(v => S.filter === 'Mindset' ? v.cat === 'kopf' : S.filter === 'Reha/Training' ? v.cat === 'koerper' : S.filter === 'Gespeichert' ? S.saved.has(v.id) : true);
-  const reel = v => `<button class="reel" data-a="toast" data-msg="Video wird abgespielt (Prototyp)" aria-label="${esc(v.title)} abspielen">
-      <span class="bgw ${v.g}"></span>
+  const locked = S.role === 'sara' && !S.plus;
+  const reel = v => `<button class="reel" data-a="toast" data-msg="${locked ? `Vorschau 1:00 von ${v.dur} läuft (Prototyp). Die ganze Story gibt es mit Comeback Plus.` : 'Video wird abgespielt (Prototyp)'}" aria-label="${esc(v.title)} abspielen">
+      <span class="bgw ${v.g}"></span>${locked ? '<span class="badge b-plus lock">Vorschau 1:00 · Plus</span>' : ''}
       <div class="row between"><span class="wm disp">${v.wm}</span><span class="dur">${v.dur}</span></div>
       <div><h3>${esc(v.title)}</h3><div class="by">${av(v.av, v.c, 'sm')}<span>${v.by}</span>${v.mentor ? '<span class="badge b-mentor" style="font-size:9px;padding:2px 6px">Mentor*in</span>' : ''}${v.editorial ? '<span class="badge b-sun" style="font-size:9px;padding:2px 6px">Redaktion</span>' : ''}</div></div>
     </button>`;
@@ -826,6 +938,7 @@ function stories() {
   ${folVids.length ? `<div class="hscroll">${folVids.map(reel).join('')}</div>` : ''}` : '<div class="card"><p class="small muted">Du folgst noch niemandem. Tippe in der Crew auf eine*n Mentor*in und folge ihr oder ihm, dann erscheinen die Stories hier.</p></div>'}`;
   return `
   <div class="g-head"><span class="eyebrow">Stories</span><h1 class="disp">Von Mentor*innen und dem Comeback-Team</h1></div>
+  ${locked ? `<div class="hint">${I.info}<span>Gratis: das «Comeback der Woche» und von jeder Story die erste Minute. Ganze Stories mit Comeback Plus. <button class="namebtn" style="color:var(--accent)" data-a="pluscard">Mehr ›</button></span></div>` : ''}
   ${followed}
   <div class="gtitle" style="margin-top:6px"><b class="disp" style="font-size:24px">Alle Stories</b></div>
   <button class="feat" data-a="toast" data-msg="Story wird abgespielt (Prototyp)" aria-label="${esc(feat.title)} abspielen">
@@ -845,11 +958,26 @@ function profil() {
   const doneMs = S.ms.filter(m => m.done);
   const sug = suggestions().filter(id => !S.pending.has(id)).slice(0, 2);
   return `
-  <div class="hero" style="flex-direction:row;align-items:center;gap:14px">${av('SK', 'c1', 'lg')}
-    <div style="position:relative"><div class="disp" style="font-size:34px">Sara K.</div><div class="sub">${esc(S.sport)}${S.publicDetails ? ` · ${injLabel()} · Woche ${S.week}` : ''}</div></div></div>
+  <div class="hero" style="flex-direction:row;align-items:center;gap:14px">${av(myIni(), 'c1', 'lg')}
+    <div style="position:relative"><div class="disp" style="font-size:34px">${esc(myName())}</div><div class="sub">${S.saraMentor ? 'Mentorin · ' : ''}${esc(sportName())}${S.publicDetails ? ` · ${injLabel()} · Woche ${S.week}` : ''}</div>
+    <button class="small" style="font-weight:700;margin-top:6px;position:relative" data-a="member" data-v="SK">So sehen dich andere ›</button></div></div>
+  <div class="card" id="angaben"><div class="row between"><span class="eyebrow">Meine Angaben</span><button class="pill-btn" data-a="angaben">${S.editAng ? 'Fertig' : 'Bearbeiten'}</button></div>
+    ${!S.editAng ? `<p class="small">${esc(myName())} · ${esc(injLabel())} · ${S.since === 'OP' ? 'OP' : 'Verletzung'} am ${new Date(startMs()).toLocaleDateString('de-CH')} · ${esc(sportName())}</p>
+    <p class="small muted">${S.bio.trim() ? `Über mich: ${esc(S.bio)}` : 'Noch kein «Über mich». Optional, sehen alle Mitglieder.'}</p>` : `
+    <label class="eyebrow" for="dname">Name oder Pseudonym</label>
+    <input class="inp" id="dname" data-k="dname" value="${esc(S.name)}" maxlength="30" placeholder="Vorname oder Pseudonym">
+    <span class="eyebrow">Verletzung</span>
+    ${injuryFields()}
+    ${S.tplAsk ? `<div class="hint" style="flex-direction:column">${I.info.replace('<svg', '<svg style="display:none"')}<span>Plan-Vorlage für ${S.tplAsk} übernehmen oder deinen Plan behalten?</span>
+      <div class="row"><button class="btn" data-a="tplask" data-v="keep">Plan behalten</button><button class="btn" style="background:var(--surface);color:var(--fg)" data-a="tplask" data-v="new">Vorlage übernehmen</button></div></div>` : ''}
+    <span class="eyebrow">Sportart</span>
+    ${sportPicker()}
+    <label class="eyebrow" for="bio">Über mich <span style="text-transform:none;letter-spacing:0;font-weight:500">(optional, sehen alle Mitglieder)</span></label>
+    <textarea class="inp" id="bio" data-k="bio" rows="2" maxlength="160" placeholder="z. B. Kreisläuferin, 2. Liga. Zweiter Kreuzbandriss, diesmal mit mehr Geduld.">${esc(S.bio)}</textarea>
+    <p class="small muted">Keine Diagnosen oder Namen von Ärzt*innen. Was du hier schreibst, ist in deinem Profil für alle sichtbar.</p>`}</div>
   <div class="card" id="plan"><div class="row between"><span class="eyebrow">Mein Comeback-Plan</span><span class="small muted">nur für dich</span></div>${planEditor()}
-    ${S.comeback ? `<p class="small" style="font-weight:700">★ Comeback erreicht.${S.mentorApplied ? ' Deine Bewerbung als Mentor*in ist beim Comeback-Team.' : ''}</p>
-    ${S.mentorApplied ? '<button class="btn" style="background:var(--surface-2);color:var(--fg)" data-a="mentorapp" data-v="0">Bewerbung zurückziehen</button>' : '<button class="btn" data-a="mentorapp" data-v="1">Als Mentor*in bewerben</button>'}
+    ${S.comeback ? `<p class="small" style="font-weight:700">★ Comeback erreicht.${S.saraMentor ? ' Du bist jetzt Mentorin, freigeschaltet vom Comeback-Team.' : S.mentorApplied ? ' Deine Bewerbung als Mentor*in ist beim Comeback-Team.' : ''}</p>
+    ${S.saraMentor ? '' : S.mentorApplied ? '<button class="btn" style="background:var(--surface-2);color:var(--fg)" data-a="mentorapp" data-v="0">Bewerbung zurückziehen</button>' : '<button class="btn" data-a="mentorapp" data-v="1">Als Mentor*in bewerben</button>'}
     <button class="btn" style="background:var(--surface-2);color:var(--fg)" data-a="cbundo">Doch noch nicht so weit? Zurück in die Reha</button>` : '<button class="btn dark" data-a="cbopen">Comeback erreicht?</button>'}</div>
   <div class="card"><div class="row between"><span class="eyebrow">Badges und Karma</span><span class="small muted">sehen alle Mitglieder</span></div>
     <div class="stats"><div class="bdg"><span class="n">${S.karma}</span>Karma</div><div class="bdg"><span class="n">${doneMs.length}</span>Meilen&shy;steine</div><div class="bdg"><span class="n">${S.buddies.size}</span>Buddies</div><div class="bdg ${S.comeback ? '' : 'locked'}"><span class="n">★</span>Comeback</div></div>
@@ -862,18 +990,90 @@ function profil() {
     ${sug.length && S.publicDetails ? `<div class="gtitle"><b>Buddy-Vorschläge</b><span class="legend">Verletzung, Sport, Woche</span></div><div class="plist">${sug.map(id => prow(id, why(id))).join('')}</div>` : ''}
   </div>
   <div class="card"><span class="eyebrow">Benachrichtigungen</span>
-    ${[['checkin', 'Wöchentlicher Check-in', 'Einmal pro Woche, Sonntag 18 Uhr'], ['replies', 'Antworten auf meine Fragen', 'Sofort'], ['crew', 'Neue Beiträge in meiner Crew', 'Zusammenfassung einmal pro Woche']].map(n => `
+    ${[['checkin', 'Wöchentlicher Check-in', 'Einmal pro Woche, Sonntag 18 Uhr'], ['replies', 'Antworten auf meine Fragen', 'Sofort'], ['crew', 'Neue Beiträge in meiner Crew', 'Wochenrückblick einmal pro Woche'], ...(S.saraMentor ? [['open', 'Offene Fragen in Kreuzband (Mentorin)', 'Erst wenn eine Frage 24 h ohne Antwort ist']] : [])].map(n => `
     <div class="setrow"><label for="n-${n[0]}">${n[1]}<small>${n[2]}</small></label><input type="checkbox" class="toggle" id="n-${n[0]}" data-a="notif" data-v="${n[0]}" ${S.notif[n[0]] ? 'checked' : ''}></div>`).join('')}
-    <p class="small muted">Comeback erinnert dich höchstens einmal pro Woche. Antworten auf deine Fragen kommen sofort. Alles ist einzeln abschaltbar.</p></div>
+    <p class="small muted">Comeback erinnert dich höchstens einmal pro Woche. Antworten auf deine Fragen kommen sofort. Alles ist einzeln abschaltbar. In dieser Demo erscheinen die Hinweise unter der Glocke, in der App aus dem App Store oder Google Play als Push-Nachricht.</p></div>
   <div class="card"><span class="eyebrow">Privatsphäre</span>
     <div class="setrow"><label for="pub">Verletzung und Reha-Woche zeigen<small>Wirkt auf dein Profil, deine Beiträge und Buddy-Vorschläge.</small></label>
     <input type="checkbox" class="toggle" id="pub" ${S.publicDetails ? 'checked' : ''} data-a="pub"></div>
     <p class="small muted">Gesundheitsdaten nur mit deiner ausdrücklichen Einwilligung (revDSG). Dein Tagebuch sieht niemand ausser dir. Kein Echtname nötig.</p>
     <div class="plist">
-      <button class="prow" data-a="toast" data-msg="Tagebuch wird heruntergeladen (Prototyp)"><span class="grow"><b>Tagebuch herunterladen</b><span>Alle Einträge als PDF, nur für dich</span></span><span class="muted" aria-hidden="true">›</span></button>
-      <button class="prow" data-a="toast" data-msg="Konto wird gelöscht (Prototyp)"><span class="grow"><b style="color:var(--danger, #c0392b)">Konto löschen</b><span>Löscht dein Konto und alle deine Daten, inklusive Tagebuch</span></span><span class="muted" aria-hidden="true">›</span></button></div></div>
-  ${roleSwitch()}
-  <button class="btn dark" data-a="restart">Onboarding neu starten</button>`;
+      <button class="prow" data-a="diaryview"><span class="grow"><b>Tagebuch ansehen und herunterladen</b><span>Verlauf mit Schmerzkurve, als PDF für deine Physio. Gratis.</span></span><span class="muted" aria-hidden="true">›</span></button>
+      <button class="prow" data-a="askdelete"><span class="grow"><b style="color:var(--danger, #c0392b)">Konto löschen</b><span>Löscht dein Konto und alle deine Daten, inklusive Tagebuch</span></span><span class="muted" aria-hidden="true">›</span></button></div></div>
+  ${plusCard()}
+  ${roleSwitch()}`;
+}
+
+/* Comeback Plus im Profil */
+function plusCard() {
+  return `<div class="card" id="pluscard"><div class="row between"><span class="eyebrow">Comeback Plus</span>${plusTag}</div>
+    <p class="small">Der Kern bleibt gratis: Crew, Buddies, Mentor*innen, Plan, Tagebuch und dein Tagebuch-Download für die Physio.</p>
+    ${[['Stories in voller Länge', 'Gratis siehst du die erste Minute und das «Comeback der Woche».'], ['Übungsbibliothek mit Partner-Physios', 'Videos von Physio-Praxen, jeweils mit Quelle.'], ['Eigene Übungsvideos', 'Deine Videos aus der Physio, nur für dich sichtbar.']].map(x => `<div class="guard">${I.checkC}<div><b>${x[0]}</b><span>${x[1]}</span></div></div>`).join('')}
+    <p class="small muted">Ein Monat Plus gratis für jeden Buddy, den du einlädst.</p>
+    <button class="btn ${S.plus ? 'dark' : ''}" data-a="plustoggle">${S.plus ? 'Plus aktiv (Demo) · beenden' : 'Plus ausprobieren (Demo)'}</button></div>`;
+}
+
+/* Tagebuch: Verlauf = Download-Ansicht für die Physio (gratis) */
+function diaryContent() {
+  const last = S.diary[S.week] ? S.week : S.week - 1, weeks = [];
+  for (let w = 1; w <= Math.max(1, last); w++) weeks.push(w);
+  const W = 320, H = 150, L = 24, R = 8, T = 10, B = 24, n = weeks.length;
+  const x = i => L + (n === 1 ? (W - L - R) / 2 : i * (W - L - R) / (n - 1)), y = v => T + (5 - v) * (H - T - B) / 4;
+  let path = '', open = false;
+  weeks.forEach((w, i) => { const e = S.diary[w]; if (e) { path += `${open ? 'L' : 'M'}${x(i).toFixed(1)},${y(e.pain).toFixed(1)} `; open = true; } else open = false; });
+  const step = Math.max(1, Math.ceil(n / 10));
+  const chart = `<svg class="chart" viewBox="0 0 ${W} ${H}" role="img" aria-label="Schmerz pro Woche, Skala 1 bis 5">
+    ${[1, 2, 3, 4, 5].map(v => `<line class="grid" x1="${L}" x2="${W - R}" y1="${y(v)}" y2="${y(v)}"/><text x="4" y="${y(v) + 3}">${v}</text>`).join('')}
+    <path class="ln" d="${path}"/>
+    ${weeks.map((w, i) => S.diary[w] ? `<circle class="pt" cx="${x(i)}" cy="${y(S.diary[w].pain)}" r="3.5"/>` : '').join('')}
+    ${weeks.map((w, i) => i % step === 0 || i === n - 1 ? `<text x="${x(i)}" y="${H - 6}" text-anchor="middle">W${w}</text>` : '').join('')}</svg>`;
+  const cnt = k => weeks.filter(w => S.diary[w] && S.diary[w].adh === k).length;
+  const adh = `<div class="adhrow">${weeks.map(w => `<span><i class="${S.diary[w] ? S.diary[w].adh : ''}" title="W${w}: ${S.diary[w] ? S.diary[w].adh : 'kein Eintrag'}"></i>W${w}</span>`).join('')}</div>
+    <div class="legend-row"><span><i style="background:var(--go)"></i>ja (${cnt('ja')})</span><span><i style="background:var(--sun)"></i>teilweise (${cnt('teilweise')})</span><span><i style="background:var(--muted);opacity:.55"></i>nein (${cnt('nein')})</span><span><i style="border:1.5px dashed var(--line)"></i>kein Eintrag (${weeks.filter(w => !S.diary[w]).length})</span></div>`;
+  const list = weeks.map(w => { const e = S.diary[w]; const d0 = new Date(startMs() + w * 7 * DAY).toLocaleDateString('de-CH', { day: 'numeric', month: 'short' });
+    return `<div class="wkentry"><b>Woche ${w} ${sinceTxt(S.since)} · ab ${d0}</b>${e ? `<span>Schmerz ${e.pain} von 5 · Übungen: ${e.adh}</span>${e.note ? `<span>Beschwerden: ${esc(e.note)}</span>` : ''}` : '<span>Kein Eintrag</span>'}</div>`; }).join('');
+  return { chart, adh, list };
+}
+function diaryView() {
+  const c = diaryContent();
+  return `
+  <button class="backlink" data-a="unview">${I.back}Zurück</button>
+  <div class="g-head"><span class="eyebrow">Nur für dich</span><h1 class="disp" style="font-size:36px">Mein Tagebuch</h1>
+    <div class="meta"><span>${esc(injLabel())} · ${sinceTxt(S.since)} · ${streak()} ${streak() === 1 ? 'Woche' : 'Wochen'} in Folge</span></div></div>
+  <button class="btn" data-a="diaryprint">Herunterladen (PDF für die Physio)</button>
+  <div class="card"><span class="eyebrow">Schmerz pro Woche</span><span class="small muted">1 = kaum, 5 = stark</span>${c.chart}</div>
+  <div class="card"><span class="eyebrow">Übungen gemacht</span>${c.adh}</div>
+  <div class="card"><span class="eyebrow">Alle Check-ins</span>${c.list}</div>
+  <p class="small muted">Gratis und nur für dich. Ein Check-in ist während seiner Reha-Woche offen, verpasste Wochen bleiben leer.</p>`;
+}
+function printDiary() {
+  const c = diaryContent(), w = window.open('', '_blank');
+  if (!w) { flash('Bitte Pop-ups für den Download erlauben.'); return; }
+  w.document.write(`<!doctype html><html lang="de"><head><meta charset="utf-8"><title>Comeback-Tagebuch ${esc(myName())}</title><style>
+    :root{--line:#ddd;--accent:#F2621F;--muted:#776D66;--go:#1C9E68;--sun:#FFC23D;--surface-2:#F1EEEB;--body:system-ui,sans-serif}
+    body{font-family:system-ui,sans-serif;color:#17130F;max-width:720px;margin:24px auto;padding:0 16px}h1{margin:0 0 4px}h2{font-size:15px;margin:22px 0 6px}
+    .chart{width:100%;max-width:560px}.chart .grid{stroke:var(--line)}.chart .ln{fill:none;stroke:var(--accent);stroke-width:2.5}.chart .pt{fill:var(--accent)}.chart text{font-size:10px;fill:var(--muted)}
+    .adhrow{display:flex;gap:4px;flex-wrap:wrap}.adhrow span{width:26px;text-align:center;font-size:10px;color:var(--muted);display:flex;flex-direction:column;align-items:center;gap:3px}
+    .adhrow i{width:14px;height:14px;border-radius:50%;display:block;border:1.5px dashed var(--line)}.adhrow i.ja{background:var(--go);border:0}.adhrow i.teilweise{background:var(--sun);border:0}.adhrow i.nein{background:#bbb;border:0}
+    .legend-row{display:flex;gap:12px;font-size:12px;color:var(--muted);margin-top:6px}.legend-row i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:4px}
+    .wkentry{display:flex;flex-direction:column;padding:8px 0;border-top:1px solid var(--line)}.wkentry span{font-size:13px;color:#555}p{font-size:12px;color:var(--muted)}
+    @media print{.noprint{display:none}}</style></head><body>
+    <h1>Comeback-Tagebuch</h1><div>${esc(myName())} · ${esc(injLabel())} · ${S.since === 'OP' ? 'OP' : 'Verletzung'} am ${new Date(startMs()).toLocaleDateString('de-CH')} · Stand ${new Date().toLocaleDateString('de-CH')}</div>
+    <h2>Schmerz pro Woche (1 = kaum, 5 = stark)</h2>${c.chart}<h2>Übungen gemacht</h2>${c.adh}<h2>Alle Check-ins</h2>${c.list}
+    <p>Erstellt mit Comeback (Prototyp). Selbstangaben, keine medizinische Beurteilung.</p>
+    <button class="noprint" onclick="print()">Drucken / Als PDF speichern</button></body></html>`);
+  w.document.close(); w.focus(); setTimeout(() => { try { w.print(); } catch (e) {} }, 300);
+}
+/* Benachrichtigungen unter der Glocke */
+function notifView() {
+  const list = myNotifs();
+  return `
+  <button class="backlink" data-a="unview">${I.back}Zurück</button>
+  <div class="g-head"><span class="eyebrow">Benachrichtigungen</span><h1 class="disp" style="font-size:36px">Neu für dich</h1></div>
+  <div class="hint">${I.info}<span>In dieser Demo erscheinen Hinweise hier. In der App aus dem App Store oder Google Play kommen sie als Push-Nachricht, wenn du das erlaubst.</span></div>
+  ${list.length ? `<div class="plist">${list.map(n => `<div class="nrow ${S.readN.has(n.id) ? '' : 'unread'}"><span class="ndot">${n.kind === 'checkin' ? I.flame : n.kind === 'crew' ? I.crew : n.kind === 'karma' ? I.heart : I.bell}</span><span class="grow"><b>${esc(n.t)}</b><span>${esc(n.s)}</span></span></div>`).join('')}</div>`
+    : '<div class="card"><p class="small muted">Keine Benachrichtigungen. Abgeschaltete Arten erscheinen hier nicht.</p></div>'}
+  <button class="small muted" style="align-self:flex-start;font-weight:700" data-a="tab" data-v="profil">Benachrichtigungen einstellen ›</button>`;
 }
 
 /* Comeback erreicht */
@@ -890,12 +1090,22 @@ function comebackView() {
     <p class="small muted">Keine wöchentlichen Check-ins mehr. Du bleibst in deiner Crew.</p>
     <button class="btn" style="background:var(--surface-2);color:var(--fg)" data-a="cb" data-v="time">Ich brauche noch Zeit</button>
     <p class="small muted">Zurück zu deinem Plan. Dort verschiebst du dein Wunschdatum. Jedes Comeback hat sein Tempo.</p></div>
-  <div class="card"><button class="prow" data-a="toast" data-msg="Tagebuch wird heruntergeladen (Prototyp)"><span class="grow"><b>Tagebuch herunterladen</b><span>Alle Einträge als PDF, nur für dich</span></span><span class="muted" aria-hidden="true">›</span></button>
+  <div class="card"><button class="prow" data-a="diaryview"><span class="grow"><b>Tagebuch herunterladen</b><span>Alle Einträge als PDF, nur für dich</span></span><span class="muted" aria-hidden="true">›</span></button>
     <p class="small muted">Du kannst dein Ziel jederzeit ändern, zum Beispiel auf «schmerzfrei im Alltag» oder eine neue Sportart.</p></div>`;
 }
 
 /* Profil eines anderen Mitglieds */
+function saraPublic() {
+  return `<button class="backlink" data-a="unmember">${I.back}Zurück</button>
+  ${S.role === 'sara' ? `<div class="hint">${I.info}<span>So sehen dich andere Mitglieder. Tagebuch, Plan und Meilensteine sind nicht dabei.</span></div>` : ''}
+  <div class="hero" style="gap:14px"><div class="row" style="gap:14px;position:relative">${av(myIni(), 'c1', 'lg')}
+    <div><div class="disp" style="font-size:34px">${esc(myName())}</div><div class="sub">${esc(sportName())}${S.publicDetails ? ` · ${injLabel()}` : ''}</div></div></div>
+    <span class="badge hero-badge">${S.saraMentor ? 'Mentorin · zurück im Sport' : S.publicDetails ? `Woche ${S.week} ${sinceTxt(S.since)}` : 'Mitglied'}</span></div>
+  <div class="card">${S.bio.trim() ? `<p>${esc(S.bio)}</p>` : `<p class="small muted">${S.role === 'sara' ? 'Noch keine Beschreibung. Du kannst sie im Profil unter «Meine Angaben» ergänzen.' : 'Noch keine Beschreibung.'}</p>`}
+    <div class="stats"><div class="bdg"><span class="n">${S.karma}</span>Karma</div><div class="bdg"><span class="n">${S.ms.filter(m => m.done).length}</span>Meilen&shy;steine</div><div class="bdg"><span class="n">${S.buddies.size}</span>Buddies</div><div class="bdg ${S.comeback ? '' : 'locked'}"><span class="n">★</span>Comeback</div></div></div>`;
+}
 function memberView(id) {
+  if (id === 'SK') return saraPublic();
   const m = M[id], f = first(id);
   const isB = S.buddies.has(id), isP = S.pending.has(id), isF = S.following.has(id);
   const tag = m.role ? `${m.role} · ${m.status}` : `${m.sport} · Woche ${m.week}`;
@@ -917,28 +1127,33 @@ function memberView(id) {
 /* Rollenwechsel im Prototyp: eine App, drei Rechteprofile */
 function roleSwitch() {
   return `<div class="card"><span class="eyebrow">Prototyp: Ansicht wechseln</span>
-    <div class="seg2 roles" role="group" aria-label="Rolle">${[['sara', 'Sara, verletzt'], ['luca', 'Luca, Mentor'], ['nadine', 'Nadine, Team']].map(r => `<button aria-pressed="${S.role === r[0]}" data-a="role" data-v="${r[0]}">${r[1]}</button>`).join('')}</div>
-    <p class="small muted">Eine App, drei Rechteprofile. Mentor*innen und Community Management sehen mehr, aber niemand sieht das Tagebuch einer anderen Person.</p></div>`;
+    <div class="seg2 roles" role="group" aria-label="Rolle">${[['sara', `${esc(myFirst())}, verletzt`], ['luca', 'Luca, Mentor'], ['nadine', 'Nadine, Team']].map(r => `<button aria-pressed="${S.role === r[0]}" data-a="role" data-v="${r[0]}">${r[1]}</button>`).join('')}</div>
+    <p class="small muted">Eine App, drei Rechteprofile. Mentor*innen und Community Management sehen mehr, aber niemand sieht das Tagebuch einer anderen Person. Tipp: Auch ein Tipp auf deinen Avatar oben links wechselt die Ansicht.</p>
+    <button class="btn" style="background:var(--surface-2);color:var(--fg)" data-a="askreset">Demo zurücksetzen</button></div>`;
 }
 
 /* Mentor*in: offene Fragen der eigenen Verletzung */
 function ensureSaraQ() {
   if (S.posts.some(p => p.av === 'SK' && p.type === 'frage')) return;
-  S.posts.splice(1, 0, { id: 'ps', type: 'frage', who: 'Sara K.', av: 'SK', inj: 'Kreuzband', sport: S.sport, week: 9, since: 'OP', time: 'gerade eben', fresh: true,
+  S.posts.splice(1, 0, { id: 'ps', type: 'frage', who: myName(), av: 'SK', inj: 'Kreuzband', sport: S.sport, week: 9, since: 'OP', time: 'gerade eben', ts: Date.now(), fresh: true,
     text: 'Woche 9 und mein Knie fühlt sich beim Treppensteigen noch wackelig an. Wann wurde es bei euch stabiler?', r: { stark: 0, kenn: 3, danke: 0 }, mine: null, replies: [] });
 }
-const openQs = () => S.posts.filter(p => p.type === 'frage' && p.inj === 'Kreuzband' && !M[p.av]?.role && p.av !== 'NM' && !p.replies.some(r => r.helpful || r.av === 'LB'));
-const waitTxt = q => q.av === 'JR' ? '24 h' : q.fresh || q.time === 'gerade eben' ? 'neu' : q.time.replace('vor ', '');
+/* Offene Fragen in Kreuzband: ohne «Hat geholfen» und ohne eigene Antwort, älteste zuerst */
+const openQs = () => S.posts.filter(p => p.type === 'frage' && p.inj === 'Kreuzband' && !p.hidden && !isMentor(p.av) && p.av !== 'NM' && p.av !== me() && !p.replies.some(r => r.helpful || r.av === me())).sort((a, b) => (a.ts || 0) - (b.ts || 0));
+const waitH = q => q.ts ? (Date.now() - q.ts) / 36e5 : 0;
+const overdue = q => waitH(q) >= openHours() && !q.replies.length;
+const waitTxt = q => waitH(q) < 1 ? 'neu' : `${Math.floor(waitH(q))} h`;
 function lucaHome() {
-  const qs = openQs(), jonas = qs.find(q => q.av === 'JR');
+  const qs = openQs(), late = S.mpause ? null : qs.find(overdue);
   return `
-  ${jonas ? `<button class="alert" data-a="answer" data-v="${jonas.id}"><span class="eyebrow">Jonas wartet seit 24 h</span><b>Frage in Kreuzband, W9, noch ohne Antwort</b></button>` : ''}
+  ${late ? `<button class="alert" data-a="answer" data-v="${late.id}"><span class="eyebrow">${esc(late.who.split(' ')[0])} wartet seit ${Math.floor(waitH(late))} h</span><b>Frage in Kreuzband, W${late.week}, noch ohne Antwort</b></button>` : ''}
+  ${S.mpause ? `<div class="hint">${I.info}<span>Pause als Mentor ist aktiv. Du bekommst keine Hinweise auf offene Fragen. Beenden im Profil.</span></div>` : ''}
   <section class="hero" style="gap:8px"><span class="eyebrow">Deine Crew braucht dich</span>
     <div class="disp" style="font-size:40px">${qs.length ? `${qs.length} offene ${qs.length === 1 ? 'Frage' : 'Fragen'} in Kreuzband` : 'Alle Fragen beantwortet'}</div>
     <span class="sub">Karma ${M.LB.karma} · ${S.helped}× «Hat geholfen»</span></section>
   ${qs.length ? `<div class="plist">${qs.map(q => `<button class="qrow" data-a="answer" data-v="${q.id}">${av(q.av, M[q.av] ? M[q.av].c : AVC[q.av] || 'c2', 'sm')}<span class="grow">
-    <span class="row between"><b>${esc(q.who)}, W${q.week}</b><span class="badge ${waitTxt(q) === 'neu' ? 't-ok' : waitTxt(q) === '24 h' ? 'b-sun' : 'b-week'}">${waitTxt(q)}</span></span>
-    <p>${esc(q.text)}</p></span></button>`).join('')}</div>` : '<div class="card"><b>Danke, Luca!</b><p class="small muted">Gerade wartet niemand. Wir melden uns, wenn eine Frage 24 h offen ist.</p></div>'}
+    <span class="row between"><b>${esc(q.who)}, W${q.week}</b><span class="badge ${waitTxt(q) === 'neu' ? 't-ok' : overdue(q) ? 'b-sun' : 'b-week'}">${overdue(q) ? 'wartet ' : ''}${waitTxt(q)}</span></span>
+    <p>${esc(q.text)}</p></span></button>`).join('')}</div>` : `<div class="card"><b>Danke, Luca!</b><p class="small muted">Gerade wartet niemand. Wir melden uns, wenn eine Frage ${openHours()} h offen ist.</p></div>`}
   <div class="card"><span class="eyebrow">Deine Leitplanken</span>
     ${GUARDS.map(g => `<div class="guard">${I.checkC}<div><b>${g[0]}</b><span>${g[1]}</span></div></div>`).join('')}</div>
   <div class="card story"><span class="eyebrow">Die Crew hat abgestimmt</span>
@@ -964,10 +1179,10 @@ function answerView() {
   <button class="backlink" data-a="unview">${I.back}Zurück</button>
   <article class="card post"><div class="row">${av(q.av, M[q.av] ? M[q.av].c : AVC[q.av] || 'c2')}<div style="flex:1;min-width:0">
     <div class="row" style="gap:6px;flex-wrap:wrap"><b>${esc(q.who)}</b><span class="badge b-wk">W${q.week} · ${q.since === 'OP' ? 'OP' : 'ohne OP'}</span></div>
-    <div class="meta"><span class="badge t-open">Frage · offen</span> · ${q.inj}</div></div></div>
+    <div class="meta"><span class="badge t-open">Frage · offen</span> · ${q.inj} · ${ago(q)}</div></div></div>
     <p>${esc(q.text)}</p></article>
-  <form class="card composebox" id="ansform"><span class="eyebrow" style="color:var(--accent)">Deine Antwort als Mentor</span>
-    <textarea class="inp" id="ans" rows="5" aria-label="Deine Antwort">${esc(ANSWERS[q.av] || '')}</textarea>
+  <form class="card composebox" id="ansform"><span class="eyebrow" style="color:var(--accent)">Deine Antwort als ${S.role === 'luca' ? 'Mentor' : 'Mentorin'}</span>
+    <textarea class="inp" id="ans" rows="5" aria-label="Deine Antwort">${esc(S.role === 'luca' ? ANSWERS[q.av] || '' : '')}</textarea>
     <div class="hint">${I.info}<span>Erfahrung teilen, keine Diagnosen. Bei Schmerzen an Ärztin oder Physio verweisen.</span></div>
     <button class="btn" type="submit">Antwort senden</button></form>`;
 }
@@ -982,9 +1197,10 @@ function lucaProfil() {
   <div class="card"><span class="eyebrow">Neu</span>
     ${S.lucaFeed.map(f => `<div class="feedrow">${av(f.av, M[f.av] ? M[f.av].c : AVC[f.av] || 'c2', 'sm')}<div><b>${f.t}</b><span>${f.s}</span></div></div>`).join('')}</div>
   <div class="card"><span class="eyebrow">Hinweise als Mentor</span>
-    <div class="setrow"><label for="n-open">Offene Fragen in Kreuzband<small>Erst wenn eine Frage 24 h ohne Antwort ist</small></label><input type="checkbox" class="toggle" id="n-open" checked></div>
-    <div class="setrow"><label for="n-fol">Neue Follower*innen<small>Zusammenfassung einmal pro Woche</small></label><input type="checkbox" class="toggle" id="n-fol" checked></div>
-    <button class="btn" style="background:var(--surface-2);color:var(--fg)" data-a="toast" data-msg="Pause aktiviert. Bis du zurück bist, bekommst du keine Hinweise.">Pause als Mentor</button></div>
+    <div class="setrow"><label for="n-open">Offene Fragen in Kreuzband<small>Erst wenn eine Frage ${openHours()} h ohne Antwort ist</small></label><input type="checkbox" class="toggle" id="n-open" data-a="mnotif" data-v="open" ${S.mnotif.open ? 'checked' : ''}></div>
+    <div class="setrow"><label for="n-fol">Neue Follower*innen<small>Zusammenfassung einmal pro Woche</small></label><input type="checkbox" class="toggle" id="n-fol" data-a="mnotif" data-v="fol" ${S.mnotif.fol ? 'checked' : ''}></div>
+    <button class="btn ${S.mpause ? 'dark' : ''}" style="${S.mpause ? '' : 'background:var(--surface-2);color:var(--fg)'}" data-a="mpause">${S.mpause ? 'Pause beenden' : 'Pause als Mentor'}</button>
+    <p class="small muted">In dieser Demo erscheinen die Hinweise unter der Glocke, in der App aus dem App Store oder Google Play als Push-Nachricht.</p></div>
   ${roleSwitch()}`;
 }
 function newStory() {
@@ -1007,7 +1223,7 @@ function newStory() {
 }
 
 /* Community Management: Cockpit, Meldungen, Begrüssung, Bewerbungen */
-const applicants = () => [...(S.mentorApplied ? [['SK', 'Sara K.', `${injLabel()} · ${S.sport} · Comeback bestätigt`]] : []), ['DM', 'Dario M.', 'Kreuzband · Fussball · seit 2 Monaten zurück']].filter(a => !S.approved.has(a[0]));
+const applicants = () => [...(S.mentorApplied ? [['SK', myName(), `${injLabel()} · ${sportName()} · Comeback bestätigt`]] : []), ['DM', 'Dario M.', 'Kreuzband · Fussball · seit 2 Monaten zurück']].filter(a => !S.approved.has(a[0]));
 function nadineHome() {
   const open = S.reports.filter(r => r.status === 'open'), greet = NEWBIES.filter(n => !S.greeted.has(n[0])), apps = applicants();
   const spark = [64, 68, 72, 70, 74, 78, 73, 76];
@@ -1017,7 +1233,7 @@ function nadineHome() {
   <div class="g-head"><span class="eyebrow">Comeback Moderation</span><h1 class="disp">Heute in der Crew</h1></div>
   <div class="kpis">
     <button class="kpi ${open.length ? 'hot' : ''}" data-a="nsec" data-v="rep"><span class="n">${open.length}</span>Meldungen<small>prüfen, Ziel unter 24 h</small></button>
-    <div class="kpi"><span class="n">4</span>Fragen über 24 h<small>Hinweis an Mentor*innen gesendet</small></div>
+    <div class="kpi"><span class="n">${3 + S.posts.filter(p => p.type === 'frage' && overdue(p)).length}</span>Fragen über ${openHours()} h<small>Hinweis an Mentor*innen gesendet</small></div>
     <button class="kpi" data-a="nsec" data-v="greet"><span class="n">${greet.length}</span>Neue begrüssen<small>persönlich, mit Namen</small></button>
     <button class="kpi" data-a="nsec" data-v="apps"><span class="n">${apps.length}</span>Mentor-Bewerbung<small>Gespräch vereinbaren</small></button></div>
   <div class="card" id="sec-rep"><span class="eyebrow">Meldungen (${open.length})</span>
@@ -1035,7 +1251,7 @@ function nadineHome() {
   <div class="card" id="sec-greet"><span class="eyebrow">Neue Mitglieder begrüssen</span>
     ${NEWBIES.map(n => `<div class="row between"><div class="row">${av(n[0], n[4], 'sm')}<div><b>${n[1]}</b><div class="small muted">${n[2]} · Woche ${n[3]}</div></div></div>${S.greeted.has(n[0]) ? '<span class="chip" aria-pressed="true">Begrüsst</span>' : `<button class="chip" style="background:var(--accent-soft);color:var(--accent)" data-a="greet" data-v="${n[0]}">Hallo</button>`}</div>`).join('')}</div>
   <div class="card" id="sec-apps"><span class="eyebrow">Mentor*in-Bewerbungen</span>
-    ${apps.map(a => `<div class="row">${av(a[0], AVC[a[0]] || 'c3', 'sm')}<div style="flex:1"><b>${a[1]}</b><div class="small muted">${a[2]}</div></div></div>
+    ${apps.map(a => `<div class="row">${av(a[0] === 'SK' ? myIni() : a[0], AVC[a[0]] || 'c3', 'sm')}<div style="flex:1"><b>${a[1]}</b><div class="small muted">${a[2]}</div></div></div>
       <div class="row"><button class="btn" style="background:var(--surface-2);color:var(--fg)" data-a="toast" data-msg="Gesprächstermin mit ${a[1]} vorgeschlagen.">Gespräch</button><button class="btn" data-a="approve" data-v="${a[0]}">Freischalten</button></div>`).join('') || '<p class="small muted">Keine offenen Bewerbungen.</p>'}</div>`;
 }
 function reportView() {
@@ -1085,27 +1301,29 @@ function reportSheet() {
 function main() {
   if (S.role === 'luca') ensureSaraQ();
   const views = S.role === 'luca' ? { home: lucaHome, crew, stories, profil: lucaProfil } : S.role === 'nadine' ? { home: nadineHome, crew, stories, profil: nadineProfil } : { home, crew, stories, profil };
-  const V = { comeback: comebackView, mwelcome: mentorWelcome, answer: answerView, newstory: newStory, report: reportView };
+  const V = { comeback: comebackView, mwelcome: mentorWelcome, answer: answerView, newstory: newStory, report: reportView, diary: diaryView, notifs: notifView };
   const tab = (v, l, ic) => `<button class="tab" data-a="tab" data-v="${v}" aria-current="${S.tab === v}">${ic}${l}</button>`;
   app.innerHTML = `${topBar()}<main class="scroll" id="scroll">${S.member ? memberView(S.member) : V[S.view] ? V[S.view]() : views[S.tab]()}</main>
     ${S.toast ? `<div class="toast" role="status">${esc(S.toast)}</div>` : ''}
     <nav class="nav" aria-label="Hauptnavigation">${tab('home', 'Home', I.home)}${tab('crew', 'Crew', I.crew)}
       ${S.role === 'luca' ? `<button class="fab" data-a="newstory" aria-label="Story erstellen">${I.plus}</button>` : `<button class="fab" data-a="compose" aria-label="Beitrag erstellen">${I.plus}</button>`}
       ${tab('stories', 'Stories', I.stories)}${tab('profil', 'Profil', I.user)}</nav>
-    ${S.sheet ? reportSheet() : ''}`;
+    ${sheets()}`;
   const af = document.getElementById('ansform');
   if (af) af.addEventListener('submit', e => {
     e.preventDefault();
     const q = S.posts.find(x => x.id === S.ansId), t = document.getElementById('ans').value.trim();
     if (!q || !t) return;
-    const r = { id: 'r' + Date.now(), av: 'LB', text: t };
+    const r = { id: 'r' + Date.now(), av: me(), text: t };
     q.replies.push(r); q.fresh = false;
     S.view = null; S.tab = 'home';
     const n = q.who.split(' ')[0];
-    flash(`Antwort gesendet. ${n} bekommt eine Push-Nachricht.`);
-    setTimeout(() => {
-      r.helpful = true; M.LB.karma++; S.helped++;
-      S.lucaFeed.unshift({ av: q.av, t: `${q.who} sagt «Hat geholfen»`, s: '+1 Karma, gerade eben' });
+    if (q.av === 'SK') notify('sara', 'replies', `${first(me())} hat auf deine Frage geantwortet`, 'Tippe auf «Hat geholfen», wenn es dir geholfen hat');
+    flash(`Antwort gesendet. ${n} bekommt einen Hinweis.`);
+    if (q.av !== 'SK') setTimeout(() => {
+      r.helpful = true;
+      if (r.av === 'LB') { M.LB.karma++; S.helped++; S.lucaFeed.unshift({ av: q.av, t: `${q.who} sagt «Hat geholfen»`, s: '+1 Karma, gerade eben' }); }
+      else { S.karma++; notify('sara', 'karma', `${q.who} sagt «Hat geholfen»`, '+1 Karma für deine Antwort'); }
       flash(`${n}: «Hat geholfen», +1 Karma`);
     }, 3400);
   });
@@ -1114,26 +1332,38 @@ function main() {
     e.preventDefault();
     const v = document.getElementById('msg').value.trim();
     if (!v) return;
-    const who = { sara: 'Sara K.', luca: 'Luca B.', nadine: 'Nadine M.' }[S.role];
-    const p = { id: 'u' + Date.now(), type: S.ctype, who, av: me(), inj: roomInj() || (S.role === 'sara' ? injKey() : 'Kreuzband'), sport: S.sport, week: S.week, since: S.since, time: 'gerade eben', text: v, r: { stark: 0, kenn: 0, danke: 0 }, mine: null, replies: [] };
+    const who = { sara: myName(), luca: 'Luca B.', nadine: 'Nadine M.' }[S.role];
+    const p = { id: 'u' + Date.now(), type: S.ctype, who, av: me(), inj: roomInj() || (S.role === 'sara' ? injKey() : 'Kreuzband'), sport: S.sport, week: S.week, since: S.since, time: 'gerade eben', ts: Date.now(), text: v, r: { stark: 0, kenn: 0, danke: 0 }, mine: null, replies: [] };
     if (S.ctype === 'meilenstein') { p.milestone = { v: `W${S.week}`, t: v }; p.text = ''; }
     S.posts.unshift(p); S.ptype = 'alle'; S.near = false;
     if (S.role !== 'sara') { p.week = null; flash('Gepostet.'); }
     else if (S.ctype === 'frage') {
-      flash(`Gepostet in ${injKey()}, ${S.sport} und Alle.`);
+      flash(`Gepostet in ${injKey()}${S.sport === 'Anderes' ? '' : `, ${S.sport}`} und Alle.`);
       const mentor = injKey() === 'Kreuzband' ? 'LB' : 'MK';
       setTimeout(() => {
         p.replies.push({ id: 'r' + Date.now(), av: mentor, text: 'Gute Frage, das kenne ich. Bei mir hat es geholfen, das Thema beim nächsten Physio-Termin direkt anzusprechen und bis dahin etwas Tempo rauszunehmen. Wie geht es dir sonst?' });
-        p.time = 'vor 1 Min.';
+        notify('sara', 'replies', `${first(mentor)} hat auf deine Frage geantwortet`, `«${v.slice(0, 50)}${v.length > 50 ? '…' : ''}»`);
         flash(`${first(mentor)} hat auf deine Frage geantwortet`);
       }, 3500);
-    } else flash('Gepostet.');
+    } else { flash('Gepostet.'); thankLater(p); }
   });
 }
 
+/* Karma: «Hat geholfen» und «Danke» auf eigene Beiträge. Für die Demo sagt Lea nach dem Teilen simuliert «Danke». */
+function karmaFor(id, d) { if (id === 'SK') S.karma = Math.max(0, S.karma + d); else if (M[id]) M[id].karma = Math.max(0, M[id].karma + d); }
+function thankLater(p) {
+  if (S.role !== 'sara' || p.type === 'frage') return;
+  setTimeout(() => {
+    if (!S.posts.includes(p) || p.hidden) return;
+    p.r.danke++; karmaFor('SK', 1);
+    notify('sara', 'karma', 'Lea M. sagt «Danke» zu deinem Beitrag', '+1 Karma');
+    flash('Lea sagt «Danke» zu deinem Beitrag. +1 Karma');
+  }, 3000);
+}
 let tt;
 function flash(msg) { S.toast = msg; render(true); clearTimeout(tt); tt = setTimeout(() => { S.toast = ''; render(true); }, 2800); }
 function render(keep) {
+  save();
   const sc = document.getElementById('scroll') || app.querySelector('.ob'); const top = sc ? sc.scrollTop : 0;
   S.screen === 'onboard' ? onboarding() : main();
   const n = document.getElementById('scroll') || app.querySelector('.ob'); if (n && keep) n.scrollTop = top;
@@ -1165,32 +1395,47 @@ const endDrag = () => {
 };
 app.addEventListener('pointerup', endDrag);
 app.addEventListener('pointercancel', endDrag);
-app.addEventListener('change', e => { if (e.target.id === 'startdate') e.target.dispatchEvent(new Event('input', { bubbles: true })); });
+app.addEventListener('change', e => {
+  const t = e.target;
+  if (t.id === 'startdate') {
+    t.dispatchEvent(new Event('input', { bubbles: true }));
+    if (S.screen === 'app') { const old = S.diary; seedDiary(); for (const w in old) if (+w <= S.week) S.diary[w] = old[w]; S.cw = Math.max(S.cw, S.week + 1); render(true); }
+  }
+  else if (t.id === 'goal' && !S.goal.trim()) { S.goal = 'Erstes Spiel'; render(true); }
+  else if (t.id === 'dname' && !S.name.trim()) { S.name = 'Sara K.'; render(true); }
+  else if (['dname', 'sportother', 'bio'].includes(t.id) && S.screen === 'app') render(true);
+});
 app.addEventListener('input', e => {
   const t = e.target, k = t.dataset.k;
   if (k === 'msname') { S.ms[+t.dataset.i].t = t.value; S.msTouched = true; }
   else if (k === 'goal') { S.goal = t.value; S.msTouched = true; }
   else if (k === 'note') S.d.note = t.value;
   else if (k === 'offtxt') S.offTxt = t.value;
+  else if (k === 'dname') S.name = t.value;
+  else if (k === 'sportother') S.sportOther = t.value;
+  else if (k === 'bio') S.bio = t.value;
   else if (k === 'reptext') S.repText[S.rep] = t.value;
   else if (k === 'stitle') { S.story.title = t.value; const sb = app.querySelector('[data-a="sshare"]'); if (sb) sb.disabled = !(S.story.ok && t.value.trim()); }
-  else if (t.id === 'startdate' && t.value) { S.start = t.value > todayIso() ? todayIso() : t.value; S.week = Math.floor(daysSince() / 7); document.getElementById('wkval').innerHTML = `Du bist in <b>Woche ${S.week}</b> ${sinceTxt(S.since)} (Tag ${daysSince()}).`; }
+  else if (t.id === 'startdate' && t.value) { S.start = t.value > todayIso() ? todayIso() : t.value < minIso() ? minIso() : t.value; if (t.value !== S.start) t.value = S.start; S.week = Math.floor(daysSince() / 7); const wv = document.getElementById('wkval'); if (wv) wv.innerHTML = `Du bist in <b>Woche ${S.week}</b> ${sinceTxt(S.since)} (Tag ${daysSince()}).`; }
 });
 
 app.addEventListener('click', e => {
   const b = e.target.closest('[data-a]'); if (!b) return;
   const a = b.dataset.a, v = b.dataset.v;
-  if (a === 'sheetclose' && e.target !== b) return;
+  if (['sheetclose', 'rmclose', 'cfx'].includes(a) && b.classList.contains('sheet-bg') && e.target !== b) return;
   if (a === 'next') { if (S.step === 3 && !S.msTouched) applyTemplate(); S.step++; render(); }
   else if (a === 'back') { S.step = Math.max(0, S.step - 1); render(); }
   else if (a === 'injury') {
     const on = S.injs.includes(v);
     if (on && S.injs.length === 1) return;
     S.injs = on ? S.injs.filter(x => x !== v) : [...S.injs, v];
-    S.injury = S.injs.find(x => injName(x) === injKey()); S.msTouched = false; applyTemplate(); render(true);
+    const before = S.injury;
+    S.injury = S.injs.find(x => injName(x) === injKey());
+    if (S.screen === 'app') { if (injName(before) !== injKey()) S.tplAsk = injKey(); render(true); }
+    else { S.msTouched = false; applyTemplate(); render(true); }
   }
   else if (a === 'role') {
-    S.role = v; S.screen = 'app'; S.tab = 'home'; S.member = null; S.sheet = null; S.room = 'alle';
+    S.role = v; S.screen = 'app'; S.tab = 'home'; S.member = null; S.sheet = null; S.rmenu = false; S.room = 'alle';
     S.view = v === 'luca' && !S.mWelcomed ? 'mwelcome' : null;
     if (v === 'luca') ensureSaraQ();
     render();
@@ -1215,7 +1460,8 @@ app.addEventListener('click', e => {
   else if (a === 'rsend') {
     const p = S.posts.find(x => x.id === S.sheet.post);
     const room = p.inj ? `Crew ${roomInj() || (S.room === 'sport' ? S.sport : 'Alle')}` : 'Crew Alle';
-    S.reports.unshift({ id: 'u' + Date.now(), reason: S.sheet.reason, room, time: 'gerade eben', by: S.role === 'sara' ? 'Sara' : 'ein Mitglied', status: 'open',
+    notify('nadine', 'report', `Neue Meldung: ${S.sheet.reason}`, `${room}, gerade eben`);
+    S.reports.unshift({ id: 'u' + Date.now(), postId: p.id, reason: S.sheet.reason, room, time: 'gerade eben', by: S.role === 'sara' ? 'Sara' : S.role === 'luca' ? 'Luca' : 'ein Mitglied', status: 'open',
       post: { who: p.who, av: p.av, week: p.week ?? '–', inj: p.inj, text: p.text || (p.milestone ? p.milestone.t : '') } });
     S.sheet = null; flash('Danke. Anonym gemeldet. Die Moderation schaut es sich an.');
   }
@@ -1225,15 +1471,19 @@ app.addEventListener('click', e => {
   else if (a === 'stage') { S.stage[S.rep] = v; delete S.repText[S.rep]; render(true); }
   else if (a === 'repdo') {
     const r = S.reports.find(x => x.id === S.rep); r.status = v;
-    if (r.by === 'Sara') S.repNotice = true;
+    const post = r.postId && S.posts.find(x => x.id === r.postId);
+    if (v === 'hide' && post) post.hidden = true;
+    if (post && post.av === 'SK' && v !== 'none') notify('sara', 'mod', v === 'hide' ? 'Dein Beitrag wurde ausgeblendet' : 'Hinweis vom Comeback-Team zu deinem Beitrag', (S.repText[r.id] ?? tpl(S.stage[r.id] || defStage(r), r)).slice(0, 90) + '…');
+    if (r.by === 'Sara') { S.repNotice = true; notify('sara', 'report', 'Deine Meldung wurde bearbeitet', 'Danke, dass du hilfst, die Crew sicher zu halten.'); }
+    if (r.by === 'Luca') notify('luca', 'report', 'Deine Meldung wurde bearbeitet', 'Danke, dass du Sorgen weitergibst.');
     S.view = null; S.tab = 'home';
     const n = r.post.who.split(' ')[0];
     flash(v === 'hint' ? `Hinweis an ${n} gesendet. Die meldende Person erfährt, dass die Meldung bearbeitet wurde.` : v === 'hide' ? `Beitrag ausgeblendet und ${n} informiert.` : 'Erledigt, keine Massnahme. Die meldende Person bekommt eine Rückmeldung.');
   }
   else if (a === 'greet') { S.greeted.add(v); flash(`Begrüssung gesendet: «Willkommen in der Crew, ${NEWBIES.find(n => n[0] === v)[1].split(' ')[0]}!»`); }
-  else if (a === 'approve') { S.approved.add(v); flash(`Freigeschaltet. ${v === 'SK' ? 'Sara' : 'Dario'} sieht jetzt die Leitplanken und das Mentor-Badge.`); }
+  else if (a === 'approve') { S.approved.add(v); if (v === 'SK') { S.saraMentor = true; notify('sara', 'mentor', 'Willkommen als Mentorin!', 'Nadine hat dich freigeschaltet. Dein Badge ist ab jetzt an jeder Antwort.'); } flash(`Freigeschaltet. ${v === 'SK' ? myFirst() : 'Dario'} sieht jetzt die Leitplanken und das Mentor-Badge.`); }
   else if (a === 'hint12') { S.hint12 = true; render(true); }
-  else if (a === 'sport') { S.sport = v; render(); }
+  else if (a === 'sport') { S.sport = v; render(true); }
   else if (a === 'since') { S.since = v; render(); }
   else if (a === 'rules') { S.rulesOk = b.checked; render(true); }
   else if (a === 'consent') { S.consent = b.checked; render(true); }
@@ -1243,13 +1493,29 @@ app.addEventListener('click', e => {
   else if (a === 'follow') { const on = !S.following.has(v); on ? S.following.add(v) : S.following.delete(v); on ? flash(`Du folgst jetzt ${M[v].name}`) : render(true); }
   else if (a === 'member') { S.member = v; render(); }
   else if (a === 'unmember') { S.member = null; render(); }
-  else if (a === 'finish') { S.screen = 'app'; S.tab = 'home'; render(); }
-  else if (a === 'tab') { S.tab = v; S.member = null; S.view = null; if (v === 'crew') S.buddiesOpen = true; render(); }
+  else if (a === 'finish') { seedDiary(); S.screen = 'app'; S.tab = 'home'; render(); }
+  else if (a === 'tab') { S.tab = v; S.member = null; S.view = null; S.rmenu = false; if (v === 'crew') S.buddiesOpen = true; render(); }
+  else if (a === 'angaben') { S.editAng = !S.editAng; S.tplAsk = null; render(true); }
+  else if (a === 'rolemenu') { S.rmenu = true; render(true); }
+  else if (a === 'rmclose') { S.rmenu = false; render(true); }
+  else if (a === 'askreset') { S.rmenu = false; S.confirm = { title: 'Demo zurücksetzen?', text: 'Alles, was du in der Demo gemacht hast, wird gelöscht: Beiträge, Meldungen, Karma, Buddies, Stories, Plan und Tagebuch. Danach startet die Demo beim Willkommens-Screen.', ok: 'Zurücksetzen', act: 'reset' }; render(true); }
+  else if (a === 'askdelete') { S.confirm = { title: 'Konto wirklich löschen?', text: 'Dein Tagebuch, dein Plan und deine Beiträge werden gelöscht. Das kann nicht rückgängig gemacht werden.', ok: 'Konto löschen', act: 'delete', danger: true }; render(true); }
+  else if (a === 'cfx') { S.confirm = null; render(true); }
+  else if (a === 'cfok') { resetDemo(S.confirm.act === 'delete' ? 'Konto gelöscht. Alle deine Daten sind entfernt.' : 'Demo zurückgesetzt.'); }
+  else if (a === 'notifs') { if (S.screen !== 'app') return; S.view = 'notifs'; S.member = null; render(); myNotifs().forEach(n => S.readN.add(n.id)); }
+  else if (a === 'diaryview') { S.view = 'diary'; S.member = null; S.tab = S.tab || 'home'; render(); }
+  else if (a === 'diaryprint') { printDiary(); }
+  else if (a === 'tplask') { if (v === 'new') { S.msTouched = false; applyTemplate(); flash(`Vorlage für ${S.tplAsk} übernommen.`); } S.tplAsk = null; render(true); }
+  else if (a === 'plusgate') { flash(S.plus ? `${b.dataset.msg} (Prototyp)` : `${b.dataset.msg}: mit Comeback Plus.`); }
+  else if (a === 'pluscard') { S.tab = 'profil'; S.view = null; S.member = null; render(); const el = document.getElementById('pluscard'); if (el) el.scrollIntoView({ block: 'start' }); }
+  else if (a === 'plustoggle') { S.plus = !S.plus; flash(S.plus ? 'Comeback Plus ist in der Demo aktiv: ganze Stories und Übungsbibliothek.' : 'Comeback Plus beendet.'); }
+  else if (a === 'mnotif') { S.mnotif[v] = b.checked; }
+  else if (a === 'mpause') { S.mpause = !S.mpause; flash(S.mpause ? 'Pause aktiviert. Bis du zurück bist, bekommst du keine Hinweise.' : 'Willkommen zurück. Hinweise auf offene Fragen sind wieder an.'); }
   else if (a === 'buddytoggle') { S.buddiesOpen = !S.buddiesOpen; render(true); }
   else if (a === 'compose') { S.tab = 'crew'; S.member = null; S.view = null; S.buddiesOpen = true; S.ctype = v || 'frage'; render(); const m = document.getElementById('msg'); if (m) m.focus(); }
   else if (a === 'pain') { S.d.pain = +v; render(true); }
   else if (a === 'adh') { S.d.adh = v; render(true); }
-  else if (a === 'checkin') { S.checkedIn = true; S.streak++; flash('Im Tagebuch gespeichert. Nur du siehst das.'); }
+  else if (a === 'checkin') { S.diary[S.week] = { pain: S.d.pain, note: S.d.note.trim(), adh: S.d.adh }; S.d = { pain: null, note: '', adh: null }; flash(`Im Tagebuch gespeichert. ${streak()} ${streak() === 1 ? 'Woche' : 'Wochen'} in Folge.`); }
 
   else if (a === 'msdone') {
     const m = S.ms[+v]; m.done = !m.done; S.msTouched = true;
@@ -1258,12 +1524,12 @@ app.addEventListener('click', e => {
   else if (a === 'msw') { const m = S.ms[+v]; m.w = Math.min(Math.max(1, S.cw - 1), Math.max(1, m.w + +b.dataset.d)); sortMs(); S.msTouched = true; render(true); }
   else if (a === 'msdel') { S.ms.splice(+v, 1); S.msTouched = true; render(true); }
   else if (a === 'msadd') { if (S.ms.length >= 10) return; const nm = { t: 'Neues Zwischenziel', w: Math.min(Math.max(1, S.cw - 1), S.week + 2), done: false }; S.ms.push(nm); sortMs(); S.msTouched = true; render(true); const el = document.querySelectorAll('.msname')[S.ms.indexOf(nm)]; if (el) { el.focus(); el.select(); } }
-  else if (a === 'cw') { S.cw = Math.max(S.week + 1, S.cw + +b.dataset.d); S.msTouched = true; render(true); }
+  else if (a === 'cw') { S.cw = Math.max(S.week + 1, S.cw + +b.dataset.d); S.ms.forEach(m => { m.w = Math.max(1, Math.min(m.w, S.cw - 1)); }); sortMs(); S.msTouched = true; render(true); }
   else if (a === 'offer') {
-    if (v === '1') { S.posts.unshift({ id: 'm' + Date.now(), type: 'meilenstein', who: 'Sara K.', av: 'SK', inj: injKey(), sport: S.sport, week: S.week, since: S.since, time: 'gerade eben', milestone: { v: `W${S.week}`, t: `${S.offer} geschafft!` }, text: S.offTxt.trim(), r: { stark: 0, kenn: 0, danke: 0 }, mine: null, replies: [] }); S.offer = null; S.offTxt = ''; flash('In der Crew geteilt.'); }
+    if (v === '1') { const mp = { id: 'm' + Date.now(), type: 'meilenstein', who: myName(), av: 'SK', inj: injKey(), sport: S.sport, week: S.week, since: S.since, time: 'gerade eben', ts: Date.now(), milestone: { v: `W${S.week}`, t: `${S.offer} geschafft!` }, text: S.offTxt.trim(), r: { stark: 0, kenn: 0, danke: 0 }, mine: null, replies: [] }; S.posts.unshift(mp); S.offer = null; S.offTxt = ''; flash('In der Crew geteilt.'); thankLater(mp); }
     else { S.offer = null; S.offTxt = ''; render(true); }
   }
-  else if (a === 'cbundo') { S.comeback = false; S.stay = false; S.mentorApplied = false; S.notif.checkin = true; if (S.msBak) S.ms.forEach((m, i) => { m.done = S.msBak[i] ?? m.done; }); flash('Alles klar, du bist zurück in der Reha. Dein Plan ist wieder offen.'); }
+  else if (a === 'cbundo') { S.comeback = false; S.stay = false; S.mentorApplied = false; S.saraMentor = false; S.approved.delete('SK'); S.notif.checkin = true; if (S.msBak) S.ms.forEach((m, i) => { m.done = S.msBak[i] ?? m.done; }); flash('Alles klar, du bist zurück in der Reha. Dein Plan ist wieder offen.'); }
   else if (a === 'mentorapp') { S.mentorApplied = v === '1'; flash(S.mentorApplied ? 'Deine Bewerbung als Mentor*in ist beim Comeback-Team.' : 'Bewerbung zurückgezogen. Du kannst dich jederzeit wieder bewerben.'); }
   else if (a === 'cbopen') { S.view = 'comeback'; S.member = null; render(); }
   else if (a === 'unview') { S.view = null; render(); }
@@ -1274,7 +1540,7 @@ app.addEventListener('click', e => {
   }
   else if (a === 'helpful') {
     const p = S.posts.find(x => x.id === v), r = p.replies.find(x => x.id === b.dataset.r);
-    r.helpful = true; if (M[r.av]) M[r.av].karma++; if (r.av === 'LB') S.helped++;
+    r.helpful = true; karmaFor(r.av, 1); if (r.av === 'LB') S.helped++;
     flash(`Frage beantwortet. ${first(r.av)} bekommt +1 Karma.`);
   }
   else if (a === 'room') { S.room = v; render(true); }
@@ -1284,23 +1550,44 @@ app.addEventListener('click', e => {
   else if (a === 'vote') { S.poll = +v; render(true); }
   else if (a === 'react') {
     const p = S.posts.find(x => x.id === v), r = b.dataset.r;
-    if (p.mine) p.r[p.mine]--;
+    const own = p.av === me();
+    if (p.mine) { p.r[p.mine]--; if (p.mine === 'danke' && !own) karmaFor(p.av, -1); }
     p.mine = p.mine === r ? null : r;
-    if (p.mine) p.r[p.mine]++;
+    if (p.mine) { p.r[p.mine]++; if (p.mine === 'danke' && !own) karmaFor(p.av, 1); }
     render(true);
   }
   else if (a === 'vf') { S.filter = v; render(true); }
   else if (a === 'toast') { flash(b.dataset.msg); }
-  else if (a === 'restart') {
-    Object.assign(S, { role: 'sara', sheet: null, injs: ['Kreuzband (ACL)'], injury: 'Kreuzband (ACL)', screen: 'onboard', step: 0, tab: 'home', member: null, view: null, rulesOk: false, consent: false, publicDetails: true, msTouched: false,
-      d: { pain: null, note: '', adh: null }, checkedIn: false, shared: false, offer: null, comeback: false, stay: false, mentorApplied: false,
-      room: 'alle', ptype: 'alle', near: false, ctype: 'frage', buddies: new Set(), pending: new Set() });
-    applyTemplate(); render();
-  }
 });
 
-applyTemplate();
+/* Demo-Stand im Browser speichern (localStorage), damit ein Neuladen nichts verliert */
+const KEY = 'comeback-demo-v1';
+function save() {
+  try {
+    const skip = new Set(['toast', 'sheet', 'rmenu', 'confirm', 'view', 'member', 'editAng', 'tplAsk']);
+    const o = {}; for (const k in S) if (!skip.has(k)) o[k] = S[k];
+    localStorage.setItem(KEY, JSON.stringify({ S: o, karma: Object.fromEntries(Object.entries(M).map(([k, m]) => [k, m.karma])), videos: VIDEOS.filter(v => /^v\d{6,}/.test(v.id)) }, (k, v) => v instanceof Set ? { __set: [...v] } : v));
+  } catch (e) {}
+}
+function load() {
+  try {
+    const raw = localStorage.getItem(KEY); if (!raw) return false;
+    const d = JSON.parse(raw, (k, v) => v && v.__set ? new Set(v.__set) : v);
+    Object.assign(S, d.S);
+    for (const k in d.karma || {}) if (M[k]) M[k].karma = d.karma[k];
+    (d.videos || []).reverse().forEach(v => { if (!VIDEOS.some(x => x.id === v.id)) VIDEOS.unshift(v); });
+    S.pending.forEach(id => S.buddies.add(id)); S.pending.clear();
+    return true;
+  } catch (e) { return false; }
+}
+function resetDemo(msg) {
+  try { localStorage.removeItem(KEY); sessionStorage.setItem('comeback-msg', msg); } catch (e) {}
+  location.reload();
+}
+
+if (!load()) { applyTemplate(); seedDiary(); }
 render();
+try { const m = sessionStorage.getItem('comeback-msg'); if (m) { sessionStorage.removeItem('comeback-msg'); flash(m); } } catch (e) {}
 </script>
 
 </body>
