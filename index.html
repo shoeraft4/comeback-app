@@ -515,7 +515,7 @@ const S = {
   ],
   lucaFeed: [{ av: 'JR', t: 'Jonas R. sagt «Danke»', s: '+1 Karma, gestern' }, { av: 'LM', t: '12 Personen folgen deiner Story', s: 'diese Woche' }],
   story: { title: 'Angst vor dem ersten Lauf', topic: 'Mindset', cotw: true, ok: false },
-  rep: null, stage: {}, repText: {}, greeted: new Set(), approved: new Set(), hint12: false,
+  rep: null, stage: {}, repText: {}, greeted: new Set(), approved: new Set(), hintH: 24,
   reports: [
     { id: 'm1', reason: 'Medizinischer Ratschlag', room: 'Crew Meniskus', time: 'vor 12 Min.', by: 'Aylin', status: 'open',
       post: { who: 'Tom H.', av: 'TH', week: 7, inj: 'Meniskus', text: 'Lass die Schiene einfach früher weg, hat bei mir auch geklappt. Die Ärzte sind eh immer zu vorsichtig.' } },
@@ -585,7 +585,7 @@ const pav = (id, cls = '') => M[id] ? `<button class="avbtn" data-a="member" dat
 const pname = (id, label) => M[id] || id === 'SK' ? `<button class="namebtn" data-a="member" data-v="${id}">${esc(id === 'SK' ? myName() : label)}</button>` : `<span class="who">${esc(label)}</span>`;
 /* Zeit seit einem Beitrag, aus Zeitstempel */
 const ago = x => { if (!x.ts) return x.time; const m = Math.max(0, Math.round((Date.now() - x.ts) / 6e4)); return m < 1 ? 'gerade eben' : m < 60 ? `vor ${m} Min.` : m < 48 * 60 ? `vor ${Math.floor(m / 60)} Std.` : `vor ${Math.floor(m / 1440)} Tagen`; };
-const openHours = () => S.hint12 ? 12 : 24;
+const openHours = () => S.hintH || 24;
 /* Tagebuch: ein Check-in pro Reha-Woche, kein Nachholen. Serie fällt auf 0, wenn eine Woche ohne Check-in endet. */
 const streak = () => { let w = S.diary[S.week] ? S.week : S.week - 1, n = 0; while (w >= 1 && S.diary[w]) { n++; w--; } return n; };
 function seedDiary() {
@@ -1245,8 +1245,10 @@ function nadineHome() {
     ${goal('Rückkehrer*innen werden Mentor*in', '17 %', 68, 60, true, 'Ziel 15 %')}
     <span class="eyebrow" style="margin-top:6px">Anteil beantwortet in 48 h, letzte 8 Wochen</span>
     <div class="spark" aria-hidden="true"><span class="goal" style="bottom:${80 / 90 * 100}%"><span>Ziel 80 %</span></span>${spark.map((v, i) => `<i class="${i === 7 ? 'cur' : ''}" style="height:${v / 90 * 100}%"></i>`).join('')}</div>
-    ${S.hint12 ? `<div class="done-note">${I.checkC}<div><b>Umgestellt: Hinweis nach 12 Stunden</b><div class="small muted">Die Wirkung siehst du nächste Woche im Dashboard.</div></div></div>`
-      : `<div class="hint">${I.info}<span>76 % statt 80 %: Mentor*innen schon nach 12 statt 24 Stunden auf offene Fragen hinweisen?</span></div><button class="btn dark" data-a="hint12">Hinweis auf 12 h umstellen</button>`}
+    ${S.hintH === 24 ? `<div class="hint">${I.info}<span>76 % statt 80 %: Mentor*innen früher auf offene Fragen hinweisen, zum Beispiel nach 12 statt 24 Stunden?</span></div>` : ''}
+    <div class="row between" style="flex-wrap:wrap;gap:8px"><span class="small" style="font-weight:700">Hinweis an Mentor*innen nach</span>
+      <div class="row" style="gap:6px">${[6, 12, 24, 48].map(h => `<button class="chip sm" aria-pressed="${S.hintH === h}" data-a="hinth" data-v="${h}">${h} h</button>`).join('')}</div></div>
+    ${S.hintH !== 24 ? `<div class="done-note">${I.checkC}<div><b>Umgestellt: Hinweis nach ${S.hintH} Stunden</b><div class="small muted">Die Wirkung siehst du nächste Woche im Dashboard. Zurück auf den Standard: 24 h wählen.</div></div></div>` : ''}
     <p class="small muted">Ausgewertet werden nur zusammengefasste Zahlen, nie einzelne Tagebücher.</p></div>
   <div class="card" id="sec-greet"><span class="eyebrow">Neue Mitglieder begrüssen</span>
     ${NEWBIES.map(n => `<div class="row between"><div class="row">${av(n[0], n[4], 'sm')}<div><b>${n[1]}</b><div class="small muted">${n[2]} · Woche ${n[3]}</div></div></div>${S.greeted.has(n[0]) ? '<span class="chip" aria-pressed="true">Begrüsst</span>' : `<button class="chip" style="background:var(--accent-soft);color:var(--accent)" data-a="greet" data-v="${n[0]}">Hallo</button>`}</div>`).join('')}</div>
@@ -1482,7 +1484,7 @@ app.addEventListener('click', e => {
   }
   else if (a === 'greet') { S.greeted.add(v); flash(`Begrüssung gesendet: «Willkommen in der Crew, ${NEWBIES.find(n => n[0] === v)[1].split(' ')[0]}!»`); }
   else if (a === 'approve') { S.approved.add(v); if (v === 'SK') { S.saraMentor = true; notify('sara', 'mentor', 'Willkommen als Mentorin!', 'Nadine hat dich freigeschaltet. Dein Badge ist ab jetzt an jeder Antwort.'); } flash(`Freigeschaltet. ${v === 'SK' ? myFirst() : 'Dario'} sieht jetzt die Leitplanken und das Mentor-Badge.`); }
-  else if (a === 'hint12') { S.hint12 = true; render(true); }
+  else if (a === 'hinth') { S.hintH = +v; flash(S.hintH === 24 ? 'Zurück auf den Standard: Hinweis nach 24 Stunden.' : `Mentor*innen bekommen den Hinweis jetzt nach ${S.hintH} Stunden.`); }
   else if (a === 'sport') { S.sport = v; render(true); }
   else if (a === 'since') { S.since = v; render(); }
   else if (a === 'rules') { S.rulesOk = b.checked; render(true); }
@@ -1586,6 +1588,7 @@ function resetDemo(msg) {
 }
 
 if (!load()) { applyTemplate(); seedDiary(); }
+if (S.hint12 !== undefined) { if (S.hint12) S.hintH = 12; delete S.hint12; }
 render();
 try { const m = sessionStorage.getItem('comeback-msg'); if (m) { sessionStorage.removeItem('comeback-msg'); flash(m); } } catch (e) {}
 </script>
