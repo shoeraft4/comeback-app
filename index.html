@@ -1134,7 +1134,7 @@ function memberView(id) {
 function roleSwitch() {
   return `<div class="card"><span class="eyebrow">Prototyp: Ansicht wechseln</span>
     <div class="seg2 roles" role="group" aria-label="Rolle">${[['sara', `${esc(myFirst())}, verletzt`], ['luca', 'Luca, Mentor'], ['nadine', 'Nadine, Team']].map(r => `<button aria-pressed="${S.role === r[0]}" data-a="role" data-v="${r[0]}">${r[1]}</button>`).join('')}</div>
-    <p class="small muted">Eine App, drei Rechteprofile. Mentor*innen und Community Management sehen mehr, aber niemand sieht das Tagebuch einer anderen Person. Tipp: Auch ein Tipp auf deinen Avatar oben links wechselt die Ansicht.</p>
+    <p class="small muted">Eine App, drei Rechteprofile. Mentor*innen und Community Management sehen mehr, aber niemand sieht das Tagebuch einer anderen Person. Tipp: Auch ein Tipp auf deine Initialen oben links wechselt die Ansicht.</p>
     <button class="btn" style="background:var(--surface-2);color:var(--fg)" data-a="askreset">Demo zurücksetzen</button></div>`;
 }
 
