@@ -919,7 +919,7 @@ function stories() {
   const reel = v => `<button class="reel" data-a="toast" data-msg="${locked ? `Vorschau 1:00 von ${v.dur} läuft (Prototyp). Die ganze Story gibt es mit Comeback Plus.` : 'Video wird abgespielt (Prototyp)'}" aria-label="${esc(v.title)} abspielen">
       <span class="bgw ${v.g}"></span>
       <div class="row between" style="align-items:flex-start"><span class="wm disp">${v.wm}</span><span class="dur">${v.dur}</span></div>
-      <div>${locked ? '<span class="badge b-plus" style="font-size:9px;padding:2px 7px;margin-bottom:5px;display:inline-block">1:00 gratis · ganz mit Plus</span>' : ''}<h3>${esc(v.title)}</h3><div class="by">${av(v.av, v.c, 'sm')}<span>${v.by}</span>${v.mentor ? '<span class="badge b-mentor" style="font-size:9px;padding:2px 6px">Mentor*in</span>' : ''}${v.editorial ? '<span class="badge b-sun" style="font-size:9px;padding:2px 6px">Redaktion</span>' : ''}</div></div>
+      <div><h3>${esc(v.title)}</h3><div class="by">${av(v.av, v.c, 'sm')}<span>${v.by}</span>${v.mentor ? '<span class="badge b-mentor" style="font-size:9px;padding:2px 6px">Mentor*in</span>' : ''}${v.editorial ? '<span class="badge b-sun" style="font-size:9px;padding:2px 6px">Redaktion</span>' : ''}</div></div>
     </button>`;
   const total = POLL.opts.reduce((s, o) => s + o[1], 0) + (S.poll != null ? 1 : 0);
   const poll = `<div class="card"><div class="row between"><span class="eyebrow">Du entscheidest mit</span><span class="small muted">${total} Stimmen · noch 2 Tage</span></div>
