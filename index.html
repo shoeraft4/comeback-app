@@ -942,7 +942,9 @@ function stories() {
   ${folVids.length ? `<div class="hscroll">${folVids.map(reel).join('')}</div>` : ''}` : '<div class="card"><p class="small muted">Du folgst noch niemandem. Tippe in der Crew auf eine*n Mentor*in und folge ihr oder ihm, dann erscheinen die Stories hier.</p></div>'}`;
   return `
   <div class="g-head"><span class="eyebrow">Stories</span><h1 class="disp">Von Mentor*innen und dem Comeback-Team</h1></div>
-  ${locked ? `<div class="hint">${I.info}<span>Gratis: das «Comeback der Woche» und von jeder Story die erste Minute. Ganze Stories mit Comeback Plus. <button class="namebtn" style="color:var(--accent)" data-a="pluscard">Mehr ›</button></span></div>` : ''}
+  ${locked ? `<div class="card" style="gap:6px"><div class="row between"><span class="eyebrow">Gratis und Plus</span>${plusTag}</div>
+    <p class="small muted">Das «Comeback der Woche» und die erste Minute jeder Story sind gratis. Ganze Stories gibt es mit Comeback Plus.</p>
+    <button class="small" style="align-self:flex-start;font-weight:700;color:var(--accent)" data-a="pluscard">Mehr zu Plus ›</button></div>` : ''}
   ${followed}
   <div class="gtitle" style="margin-top:6px"><b class="disp" style="font-size:24px">Alle Stories</b></div>
   <button class="feat" data-a="toast" data-msg="Story wird abgespielt (Prototyp)" aria-label="${esc(feat.title)} abspielen">
